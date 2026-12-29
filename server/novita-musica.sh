@@ -76,7 +76,7 @@ install_packages() {
     dpkg --configure -a >>"$LOG" 2>&1 || true
     # Appena acceso, il container può stare già scaricando l'elenco per conto suo: si aspetta un minuto.
     local tries=0
-    until apt-get update -qq >>"$LOG" 2>&1; do
+    until apt-get update -qq -o APT::Update::Error-Mode=any >>"$LOG" 2>&1; do
         [ $((tries += 1)) -lt 6 ] || stop "l'elenco dei programmi di Debian non si scarica: il container esce su internet? Se sì, aspetta cinque minuti e rilancia."
         sleep 10
     done
@@ -131,6 +131,7 @@ configure() {
         install -m 0644 "$from/apt/20novita-musica" /etc/apt/apt.conf.d/20novita-musica &&
         install -m 0755 "$from/novita-musica.sh" /usr/local/sbin/.novita-musica.nuovo &&
         mv /usr/local/sbin/.novita-musica.nuovo /usr/local/sbin/novita-musica &&
+        ln -sf /usr/local/sbin/novita-musica /usr/bin/novita-musica && # «pct exec» non cerca in /usr/local
         nginx -t >>"$LOG" 2>&1 && "php-fpm$PHP" -t >>"$LOG" 2>&1 && systemctl daemon-reload
 }
 
@@ -387,6 +388,7 @@ roll_back() {
         recover
         return 0
     fi
+    [ ! -e "$STORAGE/framework/down" ] || stop "la pagina è ferma per un passaggio interrotto. Lancia prima: novita-musica riapri"
     check_space
     local now target new_migrations copy safety
     now=$(current)
@@ -419,9 +421,11 @@ roll_back() {
 }
 
 show_status() {
-    local id
+    local id jobs
     id=$(current)
     [ -n "$id" ] || stop "non c'è nessuna versione installata."
+    jobs=$(systemctl is-active "$JOBS.timer" || true)
+    [ "$jobs" = active ] || jobs="FERMI. Lancia: novita-musica riapri"
     echo "Versione:      $id"
     echo "Installazione: $([ "$(environment)" = production ] && echo definitiva || echo "prova, con dati finti")"
     echo "Si può tornare a: $(replaced_by "$id" | grep . || echo "nessuna")"
@@ -434,7 +438,7 @@ show_status() {
     else
         echo "Pagina:        NON risponde. Servizi: nginx $(systemctl is-active nginx || true), PHP $(systemctl is-active "php$PHP-fpm" || true)"
     fi
-    echo "Lavori:        $(systemctl is-active "$JOBS.timer" || true), ultimo giro: $(systemctl show -P Result "$JOBS.service") $(systemctl show -P ExecMainExitTimestamp "$JOBS.service")"
+    echo "Lavori:        $jobs, ultimo giro: $(systemctl show -P Result "$JOBS.service") $(systemctl show -P ExecMainExitTimestamp "$JOBS.service")"
     echo "Disco libero:  $(df -h --output=avail "$BASE" | tail -n1 | tr -d ' ')"
     echo "Database:      $(du -h "$DATABASE" | cut -f1)"
     echo "Ultimi errori del programma (chiavi e indirizzi sono coperti):"
