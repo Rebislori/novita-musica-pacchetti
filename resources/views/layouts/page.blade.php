@@ -7,6 +7,7 @@
     <title>{{ __('home.name_first') }} {{ __('home.name_second') }}</title>
     <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @yield('head')
 </head>
 <body>
     <div class="pagina">

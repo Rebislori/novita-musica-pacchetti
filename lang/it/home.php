@@ -7,8 +7,7 @@ return [
     'name_first' => 'Novità',
     'name_second' => 'musica',
 
-    'running' => 'Il programma è acceso.',
-    'now' => 'In Italia sono le :now.',
+    // In fondo a ogni parte della lista.
     'fake_data' => 'Questa è la prova: i dati sono finti.',
     'version' => 'Versione :commit del :date.',
     'version_unknown' => 'Versione: :id.',

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\HealthController;
-use App\Http\Controllers\HomeController;
 use App\Modules\Access\LoginController;
+use App\Modules\Inbox\InboxController;
 use Illuminate\Support\Facades\Route;
 
 // Senza password solo queste due (docs/accessi.md): ogni altra pagina va nel gruppo qui sotto.
@@ -17,5 +17,10 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
-    Route::get('/', HomeController::class)->name('home');
+    Route::get('/', [InboxController::class, 'toChoose'])->name('home');
+    Route::get('scelti', [InboxController::class, 'chosen'])->name('chosen');
+    Route::post('album/{album}/scarica', [InboxController::class, 'choose'])->name('albums.choose');
+    Route::post('album/{album}/annulla', [InboxController::class, 'undoChoice'])->name('albums.undo');
+    Route::post('album/{album}/togli', [InboxController::class, 'remove'])->name('albums.remove');
+    Route::post('album/{album}/rimetti', [InboxController::class, 'restore'])->name('albums.restore');
 });
