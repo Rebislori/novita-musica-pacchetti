@@ -1,0 +1,10 @@
+# Ogni minuto; se il giro di prima non è finito, systemd non ne apre un altro.
+[Unit]
+Description=Novità musica: lavori pianificati, ogni minuto
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

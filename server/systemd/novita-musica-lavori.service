@@ -1,0 +1,13 @@
+# Un giro dei lavori pianificati (routes/console.php). Lo copia server/novita-musica.sh: sul server non si modifica.
+[Unit]
+Description=Novità musica: lavori pianificati
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=novita
+Group=novita
+UMask=0027
+WorkingDirectory=/srv/novita-musica/attuale
+ExecStart=/usr/bin/php artisan schedule:run --no-ansi --quiet

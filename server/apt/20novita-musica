@@ -1,0 +1,4 @@
+// Gli aggiornamenti di sicurezza di Debian si installano da soli, ogni giorno.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
