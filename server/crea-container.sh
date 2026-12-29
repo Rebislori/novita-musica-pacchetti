@@ -6,6 +6,7 @@
 #
 # Non tocca gli altri container. Se si ferma a metà si rilancia: riprende da dove era.
 set -euo pipefail
+export LC_ALL=C.UTF-8 # passa ai comandi nel container, dove la lingua del Proxmox può mancare
 
 # Un altro indirizzo solo per le prove (server/prove/scene.sh).
 REPOSITORY=${NOVITA_ORIGINE:-https://raw.githubusercontent.com/Rebislori/novita-musica-pacchetti/main}
@@ -44,10 +45,15 @@ create_container() {
 
 id=$(pct list | awk -v name="$name" 'NR > 1 && $NF == name { print $1 }')
 found=$id
-[ -n "$found" ] || create_container
+case "$found" in
+    '') create_container ;;
+    *$'\n'*) stop "ci sono più container di nome «$name»: ${found//$'\n'/, }. Ne può restare uno solo." ;;
+    # L'etichetta la mette create_container: senza, è un container di altri.
+    *) pct config "$id" | grep -q '^tags:.*novita-musica' || stop "il container $id si chiama già «$name», ma non l'ho creato io: non lo tocco. Cambiagli nome e rilancia." ;;
+esac
 pct status "$id" | grep -q running || pct start "$id"
 if [ -n "$found" ]; then
-    ! pct exec "$id" -- test -x /usr/local/sbin/novita-musica ||
+    ! pct exec "$id" -- test -L /srv/novita-musica/attuale ||
         stop "il container «$name» c'è già: è il numero $id. Per aggiornarlo: pct exec $id -- novita-musica aggiorna"
     echo "Il container $id, «$name», c'è già ma l'installazione non era finita: riprendo da lì."
 fi

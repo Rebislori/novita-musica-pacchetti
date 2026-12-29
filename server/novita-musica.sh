@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env -S LC_ALL=C.UTF-8 bash
 # Novità musica nel suo container: installa, aggiorna, torna indietro (docs/server.md). Si lancia da root.
 #
 #   novita-musica aggiorna     scarica l'ultima versione pubblicata e la mette in uso
@@ -14,6 +14,7 @@
 # database se ne fa una copia: se qualcosa va storto, o se la corrente salta a metà, si rimette tutto com'era.
 set -Eeuo pipefail
 umask 027
+export LC_ALL=C.UTF-8 # anche in cima: la console passa la sua lingua, che nel container può mancare
 export TZ=Europe/Rome # le ore a schermo e nel registro; il programma tiene le sue in UTC
 
 BASE=/srv/novita-musica
@@ -73,7 +74,12 @@ install_packages() {
     export DEBIAN_FRONTEND=noninteractive
     # Se la corrente è saltata durante un'installazione, Debian vuole finire quella prima di farne altre.
     dpkg --configure -a >>"$LOG" 2>&1 || true
-    apt-get update -qq >>"$LOG" 2>&1 || stop "l'elenco dei programmi di Debian non si scarica: il container esce su internet?"
+    # Appena acceso, il container può stare già scaricando l'elenco per conto suo: si aspetta un minuto.
+    local tries=0
+    until apt-get update -qq >>"$LOG" 2>&1; do
+        [ $((tries += 1)) -lt 6 ] || stop "l'elenco dei programmi di Debian non si scarica: il container esce su internet? Se sì, aspetta cinque minuti e rilancia."
+        sleep 10
+    done
     # Fino a cinque minuti, se in quel momento lavorano gli aggiornamenti automatici.
     apt-get install -y -qq --no-install-recommends -o DPkg::Lock::Timeout=300 "${missing[@]}" >>"$LOG" 2>&1 || stop "installazione dei programmi non riuscita: leggi $LOG"
 }
@@ -200,16 +206,18 @@ undo() {
         # Era la prima installazione: non c'è niente a cui tornare.
         rm -f "$BASE/attuale" "$DATABASE" "$DATABASE-wal" "$DATABASE-shm"
         rm -f "$MARK"
+        trap - EXIT
         say "L'installazione non è riuscita: si può rilanciare da capo."
     else
         restore_database "$copy"
         configure "$old"
         switch_to "$old"
         rm -f "$MARK"
+        trap - EXIT
         resume_service
         say "Rimesso tutto com'era prima: in uso la versione $old."
     fi
-    trap - EXIT INT TERM HUP
+    trap - INT TERM HUP
 }
 
 fail() {
@@ -362,7 +370,7 @@ prune() {
 }
 
 welcome() {
-    say "La lista si apre dalla rete di casa: http://$(hostname -I | tr ' ' '\n' | grep -m1 -F . || true)/"
+    say "La lista si apre dalla rete di casa, scrivendo nel browser anche «http://»: http://$(hostname -I | tr ' ' '\n' | grep -m1 -F . || true)/"
     if [ "$(environment)" = staging ]; then
         say "È la prova: si entra con la password «dati-finti»."
     elif [ -t 0 ]; then
@@ -374,7 +382,11 @@ welcome() {
 }
 
 roll_back() {
-    recover
+    # Dopo un passaggio interrotto «indietro» vuol dire al punto di partenza, non una versione ancora prima.
+    if [ -e "$MARK" ]; then
+        recover
+        return 0
+    fi
     check_space
     local now target new_migrations copy safety
     now=$(current)
