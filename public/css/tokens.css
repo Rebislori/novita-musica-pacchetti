@@ -1,0 +1,89 @@
+/* I valori dello stile, uno per ruolo: colori, caratteri, spazi, forme e misure. Fonte unica: il resto del
+   programma usa i nomi (var(--accento)), mai i numeri. */
+
+:root {
+  /* Colori, tema chiaro */
+  --fondo: #ffe600;            /* sfondo della pagina */
+  --superficie: #fffbe0;       /* campi e avvisi che non segnalano un guasto */
+  --testo: #0b0b0b;            /* testo */
+  --testo-tenue: #4a4200;      /* note, aiuti, testo secondario */
+  --titolo: #0b0b0b;           /* nome del programma, titoli degli album, voto */
+  --bordo: #0b0b0b;            /* linee che separano, strisce strappate */
+  --bordo-forte: #0b0b0b;      /* contorno dei campi e dei pulsanti vuoti */
+  --accento: #0b0b0b;          /* pulsante principale, voce attiva */
+  --accento-forte: #3a3400;    /* accento premuto o sotto il mouse */
+  --su-accento: #ffe600;       /* testo sull'accento pieno */
+  --accento-testo: #0b0b0b;    /* link, sempre sottolineati */
+  --testata: #0b0b0b;          /* lastra dietro la seconda parola del nome */
+  --su-testata: #ffe600;       /* testo su quella lastra */
+  --errore: #a8003c;           /* testo di un errore sotto un campo */
+  --errore-fondo: #ff4f9a;     /* fondo di un avviso: qualcosa non va */
+  --su-errore-fondo: #0b0b0b;  /* testo su quel fondo */
+  --voto-assente: #ff4f9a;     /* il «?» al posto del voto: ornamento, la parola «senza voto» è nella riga del sito */
+  --fuoco: #0b0b0b;            /* contorno di chi ha il fuoco della tastiera */
+  color-scheme: light;
+
+  /* Caratteri: file in public/fonts, licenza OFL-1.1 */
+  --font-testo: "Grenze", Georgia, "Times New Roman", serif;
+  --font-titoli: "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-marchio: "Grenze Gotisch", Georgia, serif;
+  --font-numeri: var(--font-marchio);
+  --peso-testo: 500;
+  --peso-forte: 600;
+  --peso-titoli: 400;
+  --peso-marchio: 900;
+
+  /* Righello: multipli di 4 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+
+  /* Forme: niente angoli tondi, tagli storti a mano. Le inclinazioni sono poche e piccole: il testo si legge. */
+  --raggio: 0;
+  --taglio-marchio: polygon(2% 9%, 31% 3%, 58% 8%, 99% 0, 97% 47%, 100% 93%, 66% 97%, 37% 91%, 0 100%, 3% 55%);
+  --taglio-voce: polygon(0 8%, 97% 0, 100% 90%, 3% 100%);
+  --taglio-avviso: polygon(0 4%, 52% 0, 100% 6%, 98% 96%, 44% 100%, 1% 94%);
+  --taglio-pulsante: polygon(1% 6%, 38% 0, 71% 7%, 100% 2%, 98% 92%, 63% 100%, 29% 94%, 0 99%);
+  --taglio-striscia: polygon(0 30%, 14% 0, 33% 38%, 51% 8%, 72% 42%, 88% 4%, 100% 30%, 100% 72%, 81% 100%, 62% 60%, 40% 96%, 22% 64%, 0 100%);
+  --giro-marchio: -4deg;
+  --giro-voto: 5deg;
+  --giro-avviso: -1deg;
+
+  /* Misure */
+  --tocco-minimo: 44px;        /* niente da toccare più piccolo */
+  --margine-lati: 14px;        /* bordo della pagina sul telefono */
+  --larghezza-pagina: 560px;
+  --linea: 2px;                /* righe dei siti */
+  --linea-forte: 3px;          /* contorno di campi e pulsanti vuoti */
+  --striscia: 13px;            /* altezza della striscia tra due album */
+  --fuoco-spessore: 3px;
+  --misura-marchio: min(6.5rem, 27vw);  /* nome del programma */
+  --misura-voto: 8.25rem;
+  --misura-voto-lungo: 6rem;   /* voto di quattro segni, come 4.25 */
+
+  /* Testi: Grenze è piccolo di suo, perciò parte da 19 px */
+  --modo-testo: 1.1875rem;     --modo-interlinea: 1.3;
+  --modo-titolo: 2.375rem;     --modo-sezione: 1.5rem;     --modo-nota: 1.125rem;
+  --modo-artista: 1.4375rem;   --modo-voce: 1.125rem;      --modo-azione: 1.5625rem;
+  --modo-bottone: 54px;        --modo-campo: 54px;
+  --modo-spazio-blocchi: var(--s4);
+}
+
+/* Tema scuro: ognuno vede quello del suo dispositivo. I due blocchi qui sotto hanno gli stessi valori. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #0b0b0b; --superficie: #26230f; --testo: #fffbe0; --testo-tenue: #cdc48c; --titolo: #ffe600;
+    --bordo: #ffe600; --bordo-forte: #fffbe0;
+    --accento: #ffe600; --accento-forte: #fff27a; --su-accento: #0b0b0b; --accento-testo: #fffbe0;
+    --testata: #ffe600; --su-testata: #0b0b0b;
+    --errore: #ff7db5; --errore-fondo: #ff4f9a; --su-errore-fondo: #0b0b0b; --voto-assente: #ff4f9a; --fuoco: #ffe600;
+    color-scheme: dark;
+  }
+}
+/* Chi sceglie a mano (un interruttore chiaro/scuro) mette data-theme="light" o "dark" sulla radice: vince sul dispositivo. */
+:root[data-theme="dark"] {
+  --fondo: #0b0b0b; --superficie: #26230f; --testo: #fffbe0; --testo-tenue: #cdc48c; --titolo: #ffe600;
+  --bordo: #ffe600; --bordo-forte: #fffbe0;
+  --accento: #ffe600; --accento-forte: #fff27a; --su-accento: #0b0b0b; --accento-testo: #fffbe0;
+  --testata: #ffe600; --su-testata: #0b0b0b;
+  --errore: #ff7db5; --errore-fondo: #ff4f9a; --su-errore-fondo: #0b0b0b; --voto-assente: #ff4f9a; --fuoco: #ffe600;
+  color-scheme: dark;
+}

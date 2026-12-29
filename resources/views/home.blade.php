@@ -1,14 +1,15 @@
 @extends('layouts.page')
 
 @section('content')
-    <h1>{{ __('home.title') }}</h1>
-    @foreach ($notices as $notice)
-        <p role="alert">{{ $notice }}</p>
-    @endforeach
-    @if ($hasFakeData)
-        <p>{{ __('home.fake_data') }}</p>
-    @endif
-    <p>{{ __('home.running') }}</p>
-    <p>{{ __('home.now', ['now' => $now]) }}</p>
-    <p>{{ $version }}</p>
+    <div class="corpo">
+        @foreach ($notices as $notice)
+            <p class="avviso" role="alert">{{ $notice }}</p>
+        @endforeach
+        @if ($hasFakeData)
+            <p class="avviso quieto">{{ __('home.fake_data') }}</p>
+        @endif
+        <h1 class="titolo">{{ __('home.running') }}</h1>
+        <p>{{ __('home.now', ['now' => $now]) }}</p>
+        <p class="nota">{{ $version }}</p>
+    </div>
 @endsection

@@ -1,0 +1,80 @@
+/* L'aspetto del programma: caratteri e componenti. Colori, misure e forme sono i nomi di tokens.css: qui non si
+   scrivono numeri a mano. */
+
+/* Caratteri. «latin-ext» si scarica solo se in pagina c'è una lettera sua, come la ł. */
+@font-face { font-family: "Anton"; font-weight: 400; font-display: swap; src: url("../fonts/anton-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01E6-01E7, U+01EA-01EB, U+0218-021B, U+0259, U+1E80-1E85, U+1E9E, U+1EF2-1EF9; }
+@font-face { font-family: "Anton"; font-weight: 400; font-display: swap; src: url("../fonts/anton-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Grenze"; font-weight: 500; font-display: swap; src: url("../fonts/grenze-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01E6-01E7, U+01EA-01EB, U+0218-021B, U+0259, U+1E80-1E85, U+1E9E, U+1EF2-1EF9; }
+@font-face { font-family: "Grenze"; font-weight: 500; font-display: swap; src: url("../fonts/grenze-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Grenze"; font-weight: 600; font-display: swap; src: url("../fonts/grenze-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01E6-01E7, U+01EA-01EB, U+0218-021B, U+0259, U+1E80-1E85, U+1E9E, U+1EF2-1EF9; }
+@font-face { font-family: "Grenze"; font-weight: 600; font-display: swap; src: url("../fonts/grenze-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Grenze Gotisch"; font-weight: 900; font-display: swap; src: url("../fonts/grenze-gotisch-900-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01E6-01E7, U+01EA-01EB, U+0218-021B, U+0259, U+1E80-1E85, U+1E9E, U+1EF2-1EF9; }
+@font-face { font-family: "Grenze Gotisch"; font-weight: 900; font-display: swap; src: url("../fonts/grenze-gotisch-900-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212; }
+
+/* Base */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--testo); font: var(--peso-testo) var(--modo-testo)/var(--modo-interlinea) var(--font-testo); }
+h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2 { font: inherit; }
+ul { list-style: none; }
+a { color: var(--accento-testo); text-decoration-thickness: var(--linea); text-underline-offset: .2em; }
+:focus-visible { outline: var(--fuoco-spessore) solid var(--fuoco); outline-offset: var(--fuoco-spessore); }
+/* Letto ad alta voce, non mostrato. */
+.nascosto { position: absolute; width: .1em; height: .1em; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Pagina: una colonna. La lastra del nome esce dal bordo destro apposta, e si taglia lì. */
+.pagina { max-width: var(--larghezza-pagina); margin: 0 auto; padding-bottom: var(--s7); overflow-x: clip; }
+.corpo { display: grid; gap: var(--modo-spazio-blocchi); padding: var(--s5) var(--margine-lati) 0; }
+/* Il titolo grande: di un album, di un elenco vuoto, di una pagina. */
+.titolo { color: var(--titolo); font: var(--peso-titoli) var(--modo-titolo)/1.05 var(--font-titoli); text-transform: uppercase; overflow-wrap: anywhere; }
+.sezione-titolo { font: var(--peso-titoli) var(--modo-sezione)/1.2 var(--font-titoli); }
+.nota { color: var(--testo-tenue); font-size: var(--modo-nota); }
+
+/* Il nome del programma, su due righe: la seconda parola sta sulla lastra. */
+.marchio { padding: var(--s5) var(--margine-lati) 0; color: var(--titolo); font: var(--peso-marchio) var(--misura-marchio)/.7 var(--font-marchio); letter-spacing: -.02em; }
+.marchio span { display: block; }
+.marchio span + span { width: max-content; margin: -.03em -.24em 0 auto; padding: .02em .29em .21em .21em; background: var(--testata); color: var(--su-testata); transform: rotate(var(--giro-marchio)); clip-path: var(--taglio-marchio); }
+
+/* Le parti della lista */
+.voci { display: flex; padding: var(--s1) var(--s2) 0; font: var(--peso-titoli) var(--modo-voce)/1 var(--font-titoli); }
+.voci a { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: var(--s7); padding: 0 var(--s2); color: inherit; text-decoration-thickness: var(--linea-forte); text-underline-offset: .35em; }
+.voci a[aria-current] { background: var(--accento); color: var(--su-accento); text-decoration: none; clip-path: var(--taglio-voce); }
+
+/* Avviso: prima il fatto, poi cosa succede o cosa fare. Quieto: non è un guasto. */
+.avviso { padding: var(--s3) var(--s5) var(--s4) var(--s4); background: var(--errore-fondo); color: var(--su-errore-fondo); font-size: var(--modo-nota); transform: rotate(var(--giro-avviso)); clip-path: var(--taglio-avviso); }
+.avviso b { display: block; font: var(--peso-titoli) var(--modo-testo)/1.25 var(--font-titoli); }
+.avviso.quieto { background: var(--superficie); color: var(--testo); transform: none; }
+
+/* Album. La striscia strappata separa due album. */
+.album { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s3); align-items: start; padding: var(--s5) var(--margine-lati); }
+.album + .album::before { content: ""; position: absolute; inset: calc(var(--striscia) / -2) 0 auto; height: var(--striscia); background: var(--bordo); clip-path: var(--taglio-striscia); }
+.album > * { grid-column: 1 / -1; }
+.album .chi { grid-column: 1; overflow-wrap: anywhere; }
+.album .artista { margin-top: var(--s2); font-size: var(--modo-artista); font-weight: var(--peso-forte); line-height: 1.1; }
+.album .genere { margin-top: var(--s1); }
+.voto { padding-right: var(--s1); color: var(--titolo); font: var(--peso-marchio) var(--misura-voto)/.72 var(--font-numeri); letter-spacing: -.04em; transform: rotate(var(--giro-voto)); }
+.album .voto { grid-column: 2; grid-row: 1; }
+.voto.lungo { font-size: var(--misura-voto-lungo); }
+.voto.assente { color: var(--voto-assente); }
+.siti { margin: var(--s4) 0; border-bottom: var(--linea) solid; }
+.siti a { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tocco-minimo); border-top: var(--linea) solid; }
+.esito b { display: block; font: var(--peso-titoli) var(--modo-testo)/1.3 var(--font-titoli); text-transform: uppercase; }
+
+/* Pulsanti: uno solo pieno per album o per pagina. */
+.pulsante { display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--modo-bottone); padding: 0 var(--s4); border: var(--linea-forte) solid var(--bordo-forte); border-radius: var(--raggio); background: none; color: var(--testo); font: var(--peso-titoli) var(--modo-voce)/1.1 var(--font-titoli); text-decoration: none; cursor: pointer; }
+.pulsante.principale { border: 0; background: var(--accento); color: var(--su-accento); font-size: var(--modo-azione); text-transform: uppercase; clip-path: var(--taglio-pulsante); }
+.pulsante.principale:active { background: var(--accento-forte); }
+/* Dentro una forma tagliata il contorno del fuoco sta all'interno, se no il taglio lo nasconde. */
+.pulsante.principale:focus-visible, .voci a[aria-current]:focus-visible { outline-color: currentColor; outline-offset: calc(var(--s2) * -1); }
+.pulsante:disabled { border: var(--linea) dashed var(--testo-tenue); background: none; color: var(--testo-tenue); clip-path: none; cursor: not-allowed; }
+
+/* Campi: etichetta sopra, aiuto ed errore sotto. */
+.campo { display: grid; gap: var(--s1); }
+.campo label { font: var(--peso-titoli) var(--modo-testo)/1.3 var(--font-titoli); }
+.campo input { width: 100%; min-height: var(--modo-campo); padding: 0 var(--s3); border: var(--linea-forte) solid var(--bordo-forte); border-radius: var(--raggio); background: var(--superficie); color: var(--testo); font: inherit; }
+.campo input[aria-invalid="true"] { border-color: var(--errore); }
+.campo .errore { color: var(--errore); font-weight: var(--peso-forte); }
+
+/* Un fatto e cosa farne: l'elenco vuoto, una pagina di errore. */
+.vuoto { display: grid; gap: var(--s2); padding: var(--s5) var(--margine-lati); }
