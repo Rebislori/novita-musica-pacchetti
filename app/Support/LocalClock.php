@@ -18,4 +18,10 @@ final class LocalClock
     {
         return CarbonImmutable::now(Config::string('app.display_timezone'));
     }
+
+    /** L'inizio di un giorno italiano scritto «2026-12-29», com'è nel database. */
+    public static function day(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date, Config::string('app.display_timezone'));
+    }
 }

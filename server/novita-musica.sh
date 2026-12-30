@@ -127,7 +127,7 @@ configure() {
         install -m 0644 "$from/php/pool.conf" "/etc/php/$PHP/fpm/pool.d/novita-musica.conf" &&
         install -m 0644 "$from/php/novita-musica.ini" "/etc/php/$PHP/fpm/conf.d/99-novita-musica.ini" &&
         install -m 0644 "$from/php/novita-musica.ini" "/etc/php/$PHP/cli/conf.d/99-novita-musica.ini" &&
-        install -m 0644 "$from/systemd/$JOBS.service" "$from/systemd/$JOBS.timer" /etc/systemd/system/ &&
+        install -m 0644 "$from"/systemd/* /etc/systemd/system/ && # i lavori, e la lettura dei siti se quella versione ce l'ha
         install -m 0644 "$from/apt/20novita-musica" /etc/apt/apt.conf.d/20novita-musica &&
         install -m 0755 "$from/novita-musica.sh" /usr/local/sbin/.novita-musica.nuovo &&
         mv /usr/local/sbin/.novita-musica.nuovo /usr/local/sbin/novita-musica &&
@@ -160,7 +160,8 @@ restore_database() {
 close_page() { artisan "$1" down --retry=60 --refresh=15 >>"$LOG" 2>&1; }
 
 pause_service() {
-    # Il giro dei lavori in corso ha due minuti per finire: usa il codice e il database di prima.
+    # Il giro dei lavori in corso ha due minuti per finire: usa il codice e il database di prima. La lettura dei
+    # siti invece si ferma con i lavori (PartOf) e ricomincia da capo dopo.
     systemctl stop "$JOBS.timer" 2>/dev/null || true
     local seconds=0
     while [ "$(systemctl is-active "$JOBS.service")" = activating ] && [ "$seconds" -lt 120 ]; do

@@ -26,11 +26,11 @@ final class Album extends Model
     private const float GOOD_SCORE = 3.5;
 
     protected $attributes = [
-        'entered_on' => null, 'leaves_on' => null, 'chosen_at' => null, 'status' => null,
+        'genre' => null, 'is_genre_guessed' => false, 'entered_on' => null, 'leaves_on' => null, 'chosen_at' => null, 'status' => null,
         'recheck_on' => null, 'is_stalled' => false, 'is_removed' => false,
     ];
 
-    protected $fillable = ['artist', 'title', 'genre', 'artist_key', 'title_key'];
+    protected $fillable = ['artist', 'title', 'artist_key', 'title_key'];
 
     /** @return Collection<int, self> gli album di «Da scegliere», nel loro ordine (S-LIS-06) */
     public static function toChoose(CarbonImmutable $now): Collection
@@ -93,7 +93,11 @@ final class Album extends Model
             $this->load('reviews');
         }
 
-        $this->genre ??= $incoming->genre;
+        // Resta il primo genere; uno con «circa» lascia il posto al primo sicuro (S-LIS-03).
+        if ($this->genre === null || ($this->is_genre_guessed && $incoming->genre !== null && ! $incoming->isGenreGuessed)) {
+            $this->genre = $incoming->genre;
+            $this->is_genre_guessed = $incoming->isGenreGuessed;
+        }
 
         if ($this->isShown() && (! $wasShown || ($isNewSite && self::isGoodEnough($incoming->score)))) {
             $this->entered_on = $now->toDateString();
@@ -152,6 +156,7 @@ final class Album extends Model
     protected function casts(): array
     {
         return [
+            'is_genre_guessed' => 'boolean',
             'chosen_at' => 'immutable_datetime',
             'status' => AlbumStatus::class,
             'recheck_on' => 'immutable_date',

@@ -40,7 +40,11 @@ final readonly class ToChooseCard
         $this->id = $album->id;
         $this->title = $album->title;
         $this->artist = $album->artist;
-        $this->genre = $album->genre ?? __('inbox.no_genre');
+        $this->genre = match (true) {
+            $album->genre === null => __('inbox.no_genre'),
+            $album->is_genre_guessed => __('inbox.guessed_genre', ['genre' => $album->genre]),
+            default => $album->genre,
+        };
         $this->score = $best === null ? '' : Display::score($best);
         $this->hasLongScore = strlen($this->score) > self::SHORT_SCORE;
         $this->sites = array_values($album->reviews->map(fn (Review $review): array => [

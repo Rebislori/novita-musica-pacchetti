@@ -2,7 +2,8 @@
 [Unit]
 Description=Novità musica: lavori pianificati
 After=network-online.target
-Wants=network-online.target
+# La lettura dei siti parte insieme a ogni giro, ma per conto suo.
+Wants=network-online.target novita-musica-siti.service
 
 [Service]
 Type=oneshot

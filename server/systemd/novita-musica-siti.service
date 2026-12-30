@@ -1,0 +1,18 @@
+# Legge i siti, se è ora (php artisan sources:read). La chiama ogni minuto novita-musica-lavori.service, che non
+# l'aspetta: la prima lettura dura più di dieci minuti, e intanto gli altri lavori vanno avanti. Finché è in
+# corso systemd non ne apre un'altra. Lo copia server/novita-musica.sh: sul server non si modifica.
+[Unit]
+Description=Novità musica: lettura dei siti
+After=network-online.target
+# Chi ferma i lavori ferma anche questa: un aggiornamento non cambia il database mentre qualcuno ci scrive.
+PartOf=novita-musica-lavori.service
+
+[Service]
+Type=oneshot
+User=novita
+Group=novita
+UMask=0027
+WorkingDirectory=/srv/novita-musica/attuale
+# Fermata a metà non è un guasto: ricomincia al giro dopo.
+SuccessExitStatus=SIGTERM
+ExecStart=/usr/bin/php artisan sources:read --no-ansi --quiet

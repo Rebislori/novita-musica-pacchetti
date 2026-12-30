@@ -16,6 +16,7 @@ return [
     'to_choose_empty' => 'Nessun album nuovo.',
     'to_choose_empty_help' => 'I siti si leggono ogni mattina.',
     'no_genre' => 'Genere non indicato',
+    'guessed_genre' => 'circa :genre',
     'score_word' => 'voto',
     'score' => 'voto :score',
     'no_score' => 'senza voto',

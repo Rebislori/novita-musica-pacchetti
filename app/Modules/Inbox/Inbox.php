@@ -20,7 +20,7 @@ final class Inbox
         return DB::transaction(function () use ($review, $now): Album {
             $album = Album::query()->firstOrCreate(
                 ['artist_key' => Album::key($review->artist), 'title_key' => Album::key($review->title)],
-                ['artist' => $review->artist, 'title' => $review->title, 'genre' => $review->genre],
+                ['artist' => $review->artist, 'title' => $review->title],
             );
             $album->addReview($review, $now);
 
