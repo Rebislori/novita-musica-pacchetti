@@ -51,10 +51,11 @@ final class Delivery extends Model
         return $delivery;
     }
 
-    /** @return Collection<int, self> quelle di album che Lidarr non ha, ma che il proprietario può aggiungere da lì (S-DOW-25) */
+    /** @return Collection<int, self> quelle di album scelti che Lidarr non ha, ma che il proprietario può aggiungere da lì (S-DOW-25) */
     public static function withoutLidarr(): Collection
     {
-        return self::query()->with('album')->whereNull('followed_album_id')->whereRelation('album', 'is_removed', false)->get();
+        return self::query()->with('album')->whereNull('followed_album_id')
+            ->whereHas('album', fn (Builder $album) => $album->whereNotNull('chosen_at')->where('is_removed', false))->get();
     }
 
     /** @return BelongsTo<Album, $this> */

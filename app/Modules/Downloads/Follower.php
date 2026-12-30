@@ -9,6 +9,7 @@ use App\Modules\Inbox\Inbox;
 use App\Modules\Inbox\StatusNote;
 use App\Support\LocalClock;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 
 /** Da ciò che Lidarr dice di un album: lo fa cercare se tocca a lui, e ne scrive lo stato nella Lista. */
 final readonly class Follower
@@ -21,7 +22,7 @@ final readonly class Follower
 
         // Se si spegne tra la richiesta e il salvataggio la chiede di nuovo, e Lidarr scarta un comando uguale già in coda (S-DOW-02).
         if (! $seen->isWhole && $seen->isReady && $followed->needsSearch($now)) {
-            $this->lidarr->search($seen->id);
+            $this->search($seen);
             $followed->asked_at = $now->utc();
         }
 
@@ -30,6 +31,16 @@ final readonly class Follower
 
         foreach ($followed->deliveries as $delivery) {
             $this->inbox->recordStatus($delivery->album, $status, $note, $noteOn, $followed->searches);
+        }
+    }
+
+    /** Un errore su questo album solo vale come una ricerca persa: si richiede domani, e gli altri vanno avanti (S-DOW-12). */
+    private function search(LidarrAlbum $album): void
+    {
+        try {
+            $this->lidarr->search($album->id);
+        } catch (AlbumRefused $refusal) {
+            Log::warning(__('downloads.log_not_searched', ['title' => $album->title, 'reason' => $refusal->getMessage()]));
         }
     }
 

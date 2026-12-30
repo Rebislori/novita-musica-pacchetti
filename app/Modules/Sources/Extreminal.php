@@ -83,9 +83,14 @@ final class Extreminal implements Source
         return new Article($url, $publishedAt, $review);
     }
 
-    /** Vuoto se l'articolo non c'è più: se fermasse la lettura, la fermerebbe ogni giorno nello stesso punto (S-SIT-14). */
+    /** Vuoto se l'articolo non c'è più, o non è di questo sito: se fermasse la lettura, la fermerebbe ogni giorno nello stesso punto (S-SIT-14). */
     private static function text(Web $web, string $url): ?string
     {
+        // Un sito manomesso potrebbe far aprire al programma gli apparecchi di casa.
+        if (! str_starts_with($url, self::HOME.'/')) {
+            return self::skip($url);
+        }
+
         try {
             $text = $web->page($url)->querySelector('.yazi-icerik');
         } catch (SourceUnreadable $problem) {
@@ -93,13 +98,18 @@ final class Extreminal implements Source
                 throw $problem;
             }
 
-            Log::warning(__('sources.review_rejected', ['source' => self::NAME]), ['link' => $url]);
-
-            return null;
+            return self::skip($url);
         }
 
         // Una pagina di controllo, o un sito che ha cambiato forma: la recensione sembrerebbe senza voto (S-SIT-13).
         return $text === null ? throw new SourceUnreadable(__('sources.no_text')) : $text->innerHTML;
+    }
+
+    private static function skip(string $url): null
+    {
+        Log::warning(__('sources.review_rejected', ['source' => self::NAME]), ['link' => $url]);
+
+        return null;
     }
 
     private static function review(string $title, string $html): ?FoundReview

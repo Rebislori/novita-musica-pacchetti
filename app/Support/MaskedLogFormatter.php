@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use Illuminate\Support\Str;
 use Monolog\Formatter\LineFormatter;
 use Monolog\LogRecord;
 
@@ -33,7 +32,7 @@ final class MaskedLogFormatter extends LineFormatter
 
     private const string EMAIL = '/[^\s<>"\'=:,;()\[\]]+@[^\s<>"\'=:,;()\[\]]+\.[a-z]{2,}/i';
 
-    /** @var array<string, string> ciò che si copre ovunque sia, con cosa si mette al suo posto */
+    /** @var list<string> ciò che si copre ovunque sia */
     private static array $hidden = [];
 
     public function __construct()
@@ -41,23 +40,29 @@ final class MaskedLogFormatter extends LineFormatter
         parent::__construct(dateFormat: 'Y-m-d H:i:s', allowInlineLineBreaks: true, ignoreEmptyContextAndExtra: true, includeStacktraces: true);
     }
 
-    /** Da qui in poi questi valori non si scrivono più, nemmeno in minuscolo: chi chiama un indirizzo lo riduce così. */
+    /** Da qui in poi questi valori non si scrivono più, nemmeno con altre maiuscole: chi chiama un indirizzo le toglie. */
     public static function hide(string ...$values): void
     {
-        foreach (array_filter($values) as $value) {
-            self::$hidden[$value] = self::$hidden[Str::lower($value)] = self::MASK;
-        }
+        self::$hidden = array_values(array_unique([...self::$hidden, ...array_filter($values)]));
+        // Il più lungo per primo: se uno è l'inizio di un altro, dell'altro resterebbe la coda.
+        usort(self::$hidden, fn (string $one, string $other): int => strlen($other) <=> strlen($one));
+    }
+
+    /** Tutti in un passaggio solo, se no un valore potrebbe cambiare la maschera di un altro. Senza valori non trova niente. */
+    private static function hiddenPattern(): string
+    {
+        $values = array_map(fn (string $value): string => preg_quote($value, '/'), self::$hidden);
+
+        return '/'.(implode('|', $values) ?: '(?!)').'/iu';
     }
 
     public function format(LogRecord $record): string
     {
-        $line = strtr(mb_scrub(parent::format($record), 'UTF-8'), self::$hidden);
-
         // Se la maschera non riesce, meglio perdere la riga che scriverla scoperta.
         return preg_replace(
-            [self::QUOTED, self::BARE, self::ADDRESS_LOGIN, self::EMAIL],
-            ['$1$2$3$4'.self::MASK.'$3$4', '$1$2'.self::MASK, '$1'.self::MASK, self::MASK],
-            $line,
+            [self::hiddenPattern(), self::QUOTED, self::BARE, self::ADDRESS_LOGIN, self::EMAIL],
+            [self::MASK, '$1$2$3$4'.self::MASK.'$3$4', '$1$2'.self::MASK, '$1'.self::MASK, self::MASK],
+            mb_scrub(parent::format($record), 'UTF-8'),
         )
             ?? "Riga del log tolta: la maschera non è riuscita.\n";
     }

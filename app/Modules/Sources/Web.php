@@ -21,6 +21,9 @@ final class Web
     /** Oltre, il sito non risponde (S-SIT-12). */
     private const int MAX_SECONDS = 30;
 
+    /** Un rinvio si segue solo in HTTPS: gli apparecchi di casa, a cui non deve portare, di solito rispondono solo in HTTP. */
+    private const array REDIRECTS = ['protocols' => ['https']];
+
     /** «Non c'è» e «non c'è più». */
     private const array MISSING = [404, 410];
 
@@ -47,7 +50,7 @@ final class Web
 
         try {
             return Http::withUserAgent(self::USER_AGENT)->connectTimeout(self::MAX_SECONDS)->timeout(self::MAX_SECONDS)
-                ->withOptions(['verify' => $this->certificates ?? true])->get($url)->throw()->body();
+                ->withOptions(['verify' => $this->certificates ?? true, 'allow_redirects' => self::REDIRECTS])->get($url)->throw()->body();
         } catch (ConnectionException $error) {
             throw new SourceUnreadable(__('sources.no_answer'), previous: $error);
         } catch (RequestException $error) {

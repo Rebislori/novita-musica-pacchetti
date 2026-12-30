@@ -25,6 +25,7 @@ return [
     'log_error_answer' => 'Risponde con l\'errore :status.',
     'log_key_refused' => 'Non accetta la chiave.',
     'log_refused' => 'Lidarr rifiuta «:title»: :reason',
+    'log_not_searched' => 'Lidarr non cerca «:title»: :reason',
     'log_refusal' => 'errore :status.',
     'log_silent_catalog' => 'non risponde solo per questo album.',
     'log_unexpected' => '«:title» non è partito per un errore non previsto, scritto qui sotto. Si riprova domani.',

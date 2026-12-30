@@ -189,6 +189,8 @@ is_healthy() {
 }
 
 write_mark() { printf '%s\n' "$@" >"$MARK.nuovo" && sync "$MARK.nuovo" && mv "$MARK.nuovo" "$MARK"; }
+# Prima tutto sul disco: se la corrente salta subito dopo, senza il segno nessuno rimedierebbe a file rimasti a metà.
+remove_mark() { sync; rm -f "$MARK"; }
 
 stuck() { # la copia del database di prima
     say "ERRORE: non riesco a rimettere tutto com'era, e la pagina resta ferma. I dati ci sono: la copia è $1."
@@ -208,14 +210,14 @@ undo() {
     if [ "$old" = - ]; then
         # Era la prima installazione: non c'è niente a cui tornare.
         rm -f "$BASE/attuale" "$DATABASE" "$DATABASE-wal" "$DATABASE-shm"
-        rm -f "$MARK"
+        remove_mark
         trap - EXIT
         say "L'installazione non è riuscita: si può rilanciare da capo."
     else
         restore_database "$copy"
         configure "$old"
         switch_to "$old"
-        rm -f "$MARK"
+        remove_mark
         trap - EXIT
         resume_service
         say "Rimesso tutto com'era prima: in uso la versione $old."
@@ -250,7 +252,7 @@ put_in_use() { # versione, come si chiama nell'errore
     # Un Ctrl+C qui lascerebbe la pagina chiusa con la versione giusta: aspetta un attimo.
     trap - ERR
     trap '' INT TERM HUP
-    rm -f "$MARK"
+    remove_mark
     resume_service
     trap - INT TERM HUP
 }
@@ -402,7 +404,7 @@ roll_back() {
     if [ -n "$new_migrations" ]; then
         [ -f "$copy" ] || stop "la versione $now ha cambiato il database e la copia di prima non c'è: non si può tornare indietro."
         say "La versione $now ha cambiato il database. Tornando indietro si riprende la copia del $(date -r "$copy" '+%d-%m-%Y %H:%M'):"
-        say "ciò che è successo dopo si perde. Per continuare scrivi sì e premi Invio."
+        say "ciò che è successo dopo si perde, e torna anche la password di allora. Per continuare scrivi sì e premi Invio."
         local answer=
         read -r answer || true
         case "$answer" in sì | si | Sì | Si | SI | SÌ) ;; *) stop "non hai scritto sì: non è cambiato niente." ;; esac

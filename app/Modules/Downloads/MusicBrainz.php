@@ -35,7 +35,8 @@ final readonly class MusicBrainz
         Sleep::for(1)->second();
 
         try {
-            $response = Http::withUserAgent("NovitaMusica/1.0 ( {$this->contact} )")->connectTimeout(self::MAX_SECONDS)->timeout(self::MAX_SECONDS)
+            // Un rinvio non si segue: il contatto finirebbe a un altro indirizzo.
+            $response = Http::withUserAgent("NovitaMusica/1.0 ( {$this->contact} )")->withoutRedirecting()->connectTimeout(self::MAX_SECONDS)->timeout(self::MAX_SECONDS)
                 ->get(self::SEARCH, ['query' => $this->query($album), 'fmt' => 'json', 'limit' => self::MAX_ENTRIES]);
         } catch (HttpClientException) {
             throw new CatalogUnavailable;

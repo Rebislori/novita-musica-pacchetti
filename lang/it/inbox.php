@@ -27,7 +27,7 @@ return [
     'undo' => 'Annulla',
     'dismiss' => 'No',
     'failed' => 'Non è riuscito.',
-    'failed_help' => 'Riapri la pagina e riprova.',
+    'failed_help' => 'Riprova. Se continua, riapri la pagina.',
 
     // «Scelti».
     'statuses_read' => 'Stato letto da Lidarr :when',

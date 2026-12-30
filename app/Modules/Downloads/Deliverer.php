@@ -10,6 +10,7 @@ use App\Modules\Inbox\Reading;
 use App\Modules\Inbox\StatusNote;
 use App\Support\LocalClock;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -65,8 +66,7 @@ final readonly class Deliverer
         $album = $delivery->album;
         $code = $this->musicBrainz->find($album, $now);
 
-        // La domanda può durare mezzo minuto: intanto può averlo tolto dalla lista (S-DOW-05).
-        if ($album->refresh()->is_removed) {
+        if (! $album->isStillChosen()) {
             return;
         }
 
@@ -78,15 +78,26 @@ final readonly class Deliverer
 
         $followed = FollowedAlbum::withCode($code);
 
-        if ($followed !== null) {
+        if ($followed === null) {
+            $this->give($delivery, $code, $now);
+        } else {
             $this->join($delivery, $followed);
+        }
+    }
 
+    private function give(Delivery $delivery, string $code, CarbonImmutable $now): void
+    {
+        $album = $delivery->album;
+        // Prima la coda, poi l'album: se finisce nel mezzo, l'album è già intero.
+        $queue = $this->lidarr->queue();
+        $found = $this->lidarr->lookUp($code);
+
+        // Ogni domanda può durare mezzo minuto, e intanto può averlo annullato o tolto: si guarda di nuovo, appena prima di darlo (S-LIS-20, S-DOW-05).
+        if (! $album->isStillChosen()) {
             return;
         }
 
-        // Prima la coda, poi l'album: se finisce nel mezzo, l'album è già intero.
-        $queue = $this->lidarr->queue();
-        $seen = $this->handOver($code);
+        $seen = $found === null ? null : $this->handOver($found);
 
         if ($seen === null) {
             $this->inbox->recordStatus($album, AlbumStatus::Pending, StatusNote::UnknownToLidarr, $delivery->recheckTomorrow($now));
@@ -112,15 +123,9 @@ final readonly class Deliverer
         }
     }
 
-    /** L'album in Lidarr, aggiunto se non c'era; niente se il suo catalogo non lo conosce ancora (S-DOW-21). */
-    private function handOver(string $code): ?LidarrAlbum
+    /** L'album in Lidarr, aggiunto se non c'era; niente se dalla sua libreria è appena sparito. */
+    private function handOver(LidarrAlbum $found): ?LidarrAlbum
     {
-        $found = $this->lidarr->lookUp($code);
-
-        if ($found === null) {
-            return null;
-        }
-
         if ($found->id === 0) {
             return $this->add($found);
         }
@@ -152,12 +157,16 @@ final readonly class Deliverer
     {
         $album = $delivery->album;
         Log::warning(__('downloads.log_refused', ['title' => $album->title, 'reason' => $reason]));
-        $until = $delivery->refuse($now);
 
-        match (true) {
-            $until === null => $this->inbox->recordStatus($album, AlbumStatus::NotFound, StatusNote::Refused),
-            $delivery->isRefusalWorthTelling() => $this->inbox->recordStatus($album, AlbumStatus::Searching, StatusNote::Refusing, $until),
-            default => $this->inbox->recordStatus($album, AlbumStatus::Searching, StatusNote::Undelivered),
-        };
+        // Insieme: con solo la prima delle due, dopo l'ultimo rifiuto resterebbe «In ricerca» per sempre.
+        DB::transaction(function () use ($delivery, $album, $now): void {
+            $until = $delivery->refuse($now);
+
+            match (true) {
+                $until === null => $this->inbox->recordStatus($album, AlbumStatus::NotFound, StatusNote::Refused),
+                $delivery->isRefusalWorthTelling() => $this->inbox->recordStatus($album, AlbumStatus::Searching, StatusNote::Refusing, $until),
+                default => $this->inbox->recordStatus($album, AlbumStatus::Searching, StatusNote::Undelivered),
+            };
+        });
     }
 }

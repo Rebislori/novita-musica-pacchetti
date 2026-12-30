@@ -120,7 +120,7 @@ final readonly class Lidarr
 
     public function search(int $id): void
     {
-        $this->successful($this->send('POST', 'command', ['json' => ['name' => 'AlbumSearch', 'albumIds' => [$id]]]));
+        $this->wanted($this->send('POST', 'command', ['json' => ['name' => 'AlbumSearch', 'albumIds' => [$id]]]));
     }
 
     /** Leggera: conta solo i brani di quell'artista. Niente se quel numero non c'è più. */
@@ -188,7 +188,7 @@ final readonly class Lidarr
         return $this->isReadable($response) ? $response : throw $this->unavailable($response);
     }
 
-    /** La risposta su un album da consegnare: un errore ferma solo lui (S-DOW-16). */
+    /** La risposta su un album da consegnare o da cercare: un errore ferma solo lui (S-DOW-12, S-DOW-16). */
     private function wanted(Response $response): Response
     {
         if ($this->isReadable($response)) {

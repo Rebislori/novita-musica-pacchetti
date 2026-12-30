@@ -154,6 +154,14 @@ final class Album extends Model
         $this->save();
     }
 
+    /** Com'è adesso, non quando è cominciato il giro: intanto può averlo annullato o tolto. */
+    public function isStillChosen(): bool
+    {
+        $this->refresh();
+
+        return $this->chosen_at !== null && ! $this->is_removed;
+    }
+
     /** Lo swipe: solo per gli stati che si possono togliere, anche se la pagina ne mostrava un altro (S-LIS-15). */
     public function remove(): void
     {
