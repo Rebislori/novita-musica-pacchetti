@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,7 +28,7 @@ final class Album extends Model
 
     protected $attributes = [
         'genre' => null, 'is_genre_guessed' => false, 'entered_on' => null, 'leaves_on' => null, 'chosen_at' => null, 'status' => null,
-        'recheck_on' => null, 'is_stalled' => false, 'is_removed' => false,
+        'note' => null, 'note_on' => null, 'searches' => 0, 'is_removed' => false,
     ];
 
     protected $fillable = ['artist', 'title', 'artist_key', 'title_key'];
@@ -52,6 +53,12 @@ final class Album extends Model
         return self::query()->whereNotNull('chosen_at')->where('is_removed', false)->latest('chosen_at')->latest('id')->get();
     }
 
+    /** @return Builder<self> gli album che possono andare a Lidarr: scelti da almeno un minuto e non tolti (S-LIS-20, S-DOW-01) */
+    public static function readyForLidarr(CarbonImmutable $now): Builder
+    {
+        return self::query()->where('chosen_at', '<=', $now->utc()->subSeconds(self::UNDO_SECONDS))->where('is_removed', false);
+    }
+
     /**
      * Ciò che conta di un nome per dire se due album sono lo stesso (S-LIS-03): lettere e cifre, senza
      * maiuscole e accenti; «Ⅲ» e «Ｖ» valgono «III» e «V». Le scritture non latine restano come sono, con i
@@ -68,6 +75,12 @@ final class Album extends Model
         $letters = new UnicodeString($letters)->normalize(UnicodeString::NFKC)->toString();
 
         return Str::lower((string) preg_replace_callback('/\p{Latin}\p{M}*/u', fn (array $letter): string => Str::ascii($letter[0]) ?: $letter[0], $letters));
+    }
+
+    /** È lui, scritto in un altro modo o no (S-LIS-03, S-DOW-03). */
+    public function isNamed(string $artist, string $title): bool
+    {
+        return self::key($artist) === $this->artist_key && self::key($title) === $this->title_key;
     }
 
     /** @return HasMany<Review, $this> */
@@ -159,8 +172,9 @@ final class Album extends Model
             'is_genre_guessed' => 'boolean',
             'chosen_at' => 'immutable_datetime',
             'status' => AlbumStatus::class,
-            'recheck_on' => 'immutable_date',
-            'is_stalled' => 'boolean',
+            'note' => StatusNote::class,
+            'note_on' => 'immutable_date',
+            'searches' => 'integer',
             'is_removed' => 'boolean',
         ];
     }

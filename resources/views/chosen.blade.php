@@ -2,16 +2,10 @@
 
 @section('readings')
     <h1 class="nascosto">{{ __('inbox.chosen') }}</h1>
-    @if ($isLidarrFailing)
-        <p class="avviso" role="alert">
-            <b>{{ $lidarrFailing }}</b>
-            @if ($hasStatuses)
-                {{ __('inbox.statuses_old') }}
-            @endif
-            {{ __('inbox.choices_wait') }}
-        </p>
-    @endif
-    @if (! $isLidarrFailing || ! $hasStatuses)
+    @foreach ($problems as $problem)
+        <p class="avviso" role="alert"><b>{{ $problem->problem }}</b> @include('parts.dated_text', ['text' => $problem->help])</p>
+    @endforeach
+    @if ($isReadingShown)
         <p class="nota">{{ $statusesRead }}</p>
     @endif
 @endsection

@@ -8,6 +8,10 @@ return [
     'yesterday' => 'ieri alle :time',
     'before' => 'il :date alle :time',
 
+    'of_today' => 'di oggi alle :time',
+    'of_yesterday' => 'di ieri alle :time',
+    'of_before' => 'del :date alle :time',
+
     'since_time' => 'dalle :time',
     'since_yesterday_time' => 'da ieri alle :time',
     'since_before_time' => 'dal :date alle :time',

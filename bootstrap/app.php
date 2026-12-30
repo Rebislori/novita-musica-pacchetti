@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\ErrorPage;
 use App\Http\Middleware\SecurityHeaders;
 use App\Modules\Access\SetPasswordCommand;
+use App\Modules\Downloads\ConnectCommand;
 use App\Modules\Sources\ReadSourcesCommand;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,7 +18,7 @@ ini_set('zend.exception_ignore_args', '1');
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php')
-    ->withCommands([SetPasswordCommand::class, ReadSourcesCommand::class])
+    ->withCommands([SetPasswordCommand::class, ReadSourcesCommand::class, ConnectCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         // Il primo di tutti: le intestazioni ci sono anche sulle risposte di errore.
         $middleware->prepend(SecurityHeaders::class);

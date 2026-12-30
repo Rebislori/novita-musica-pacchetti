@@ -39,13 +39,14 @@ final class InboxController
         $now = LocalClock::now();
         $lidarr = Reading::ofLidarr();
         $readAt = $lidarr->succeeded_at;
+        $albums = Album::chosen();
 
         return view('chosen', $this->frame($now) + [
-            'albums' => Album::chosen()->map(fn (Album $album): ChosenRow => new ChosenRow($album)),
+            'albums' => $albums->map(fn (Album $album): ChosenRow => new ChosenRow($album)),
             'statusesRead' => $readAt === null ? __('inbox.statuses_never_read') : __('inbox.statuses_read', ['when' => Display::moment($readAt, $now)]),
-            'lidarrFailing' => $readAt === null ? __('inbox.lidarr_failing') : __('inbox.lidarr_failing_since', ['since' => Display::since($readAt, $now)]),
-            'isLidarrFailing' => $lidarr->isFailing(),
-            'hasStatuses' => $readAt !== null,
+            'problems' => ChosenNotice::current($albums, $lidarr, $now),
+            // Se Lidarr non si legge, di quando sono gli stati lo dice l'avviso.
+            'isReadingShown' => $readAt === null || ! $lidarr->isFailing(),
         ]);
     }
 
@@ -87,7 +88,7 @@ final class InboxController
         return view('parts.chosen_row', ['album' => new ChosenRow($album)]);
     }
 
-    /** @return array<string, mixed> ciò che si legge in tutte e due le parti (layouts/inbox) */
+    /** @return array{notices: list<string>, hasFakeData: bool, version: string} ciò che si legge in tutte e due le parti (layouts/inbox) */
     private function frame(CarbonImmutable $now): array
     {
         return [

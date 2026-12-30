@@ -6,6 +6,7 @@
 #   novita-musica stato        dice cosa è installato e cosa non va
 #   novita-musica riapri       riapre la pagina rimasta ferma dopo un'interruzione, senza aggiornare
 #   novita-musica password     mette o cambia la password della lista
+#   novita-musica lidarr       solo nella definitiva: collega Lidarr, o cambia indirizzo, chiave e contatto
 #   novita-musica dati-finti   solo nella prova: riporta i dati finti di partenza
 #
 # La prima volta: bash novita-musica.sh aggiorna prova   (oppure: aggiorna definitiva)
@@ -455,6 +456,7 @@ reopen() {
 }
 
 set_password() { artisan "$BASE/attuale" access:password; }
+connect_lidarr() { artisan "$BASE/attuale" downloads:connect; }
 
 reset_fake_data() {
     [ "$(environment)" = staging ] || stop "i dati finti ci sono solo nella prova."
@@ -470,6 +472,7 @@ case "${1:-}" in
     stato) show_status ;;
     riapri) take_lock; reopen ;;
     password) take_lock; set_password ;;
+    lidarr) take_lock; connect_lidarr ;;
     dati-finti) take_lock; reset_fake_data ;;
-    *) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

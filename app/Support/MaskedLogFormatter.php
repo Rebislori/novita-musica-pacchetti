@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Support\Str;
 use Monolog\Formatter\LineFormatter;
 use Monolog\LogRecord;
 
@@ -11,7 +12,8 @@ use Monolog\LogRecord;
  * Ogni riga del log passa da qui, anche quelle scritte da Laravel e dalle
  * librerie: chiavi, password e indirizzi email si coprono (regola 9.1). Si
  * lavora sulla riga finita perché un errore porta con sé l'indirizzo
- * chiamato, che può contenere la chiave di Lidarr.
+ * chiamato, che può contenere la chiave di Lidarr. Una chiave o un indirizzo da
+ * soli, senza un nome accanto, si riconoscono solo se qualcuno li dice: hide().
  */
 final class MaskedLogFormatter extends LineFormatter
 {
@@ -31,14 +33,25 @@ final class MaskedLogFormatter extends LineFormatter
 
     private const string EMAIL = '/[^\s<>"\'=:,;()\[\]]+@[^\s<>"\'=:,;()\[\]]+\.[a-z]{2,}/i';
 
+    /** @var array<string, string> ciò che si copre ovunque sia, con cosa si mette al suo posto */
+    private static array $hidden = [];
+
     public function __construct()
     {
         parent::__construct(dateFormat: 'Y-m-d H:i:s', allowInlineLineBreaks: true, ignoreEmptyContextAndExtra: true, includeStacktraces: true);
     }
 
+    /** Da qui in poi questi valori non si scrivono più, nemmeno in minuscolo: chi chiama un indirizzo lo riduce così. */
+    public static function hide(string ...$values): void
+    {
+        foreach (array_filter($values) as $value) {
+            self::$hidden[$value] = self::$hidden[Str::lower($value)] = self::MASK;
+        }
+    }
+
     public function format(LogRecord $record): string
     {
-        $line = mb_scrub(parent::format($record), 'UTF-8');
+        $line = strtr(mb_scrub(parent::format($record), 'UTF-8'), self::$hidden);
 
         // Se la maschera non riesce, meglio perdere la riga che scriverla scoperta.
         return preg_replace(

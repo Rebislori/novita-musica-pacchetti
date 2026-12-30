@@ -18,13 +18,8 @@
                 <p>{{ $album->artist }}</p>
             </div>
             <p class="{{ $album->look }}">{{ $album->status }}</p>
-            @if ($album->note !== '')
-                <p class="nota">
-                    {{ $album->note }}
-                    @if ($album->recheckOn !== '')
-                        {{ __('inbox.pending_recheck') }} <span class="data">{{ $album->recheckOn }}</span>.
-                    @endif
-                </p>
+            @if ($album->note !== null)
+                <p class="nota">@include('parts.dated_text', ['text' => $album->note])</p>
             @endif
         </div>
     @endif

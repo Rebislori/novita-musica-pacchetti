@@ -14,6 +14,9 @@ use LogicException;
  */
 final class Inbox
 {
+    /** Quante ricerche si fanno in tutto (S-DOW-10): Download le conta, «Scelti» lo scrive. */
+    public const int SEARCHES = 7;
+
     /** Un album nuovo, un sito in più su uno che c'è già, o un voto corretto: decide Album::addReview(). */
     public function receive(IncomingReview $review, CarbonImmutable $now): Album
     {
@@ -29,24 +32,31 @@ final class Inbox
     }
 
     /**
-     * Lo stato che Lidarr dà a un album scelto (S-LIS-13). $recheckOn vale per «In attesa», $isStalled per un
-     * download finito che Lidarr non importa.
+     * Lo stato di un album scelto (S-LIS-13), e cosa si legge sotto (S-DOW-28).
+     *
+     * @param  CarbonImmutable|null  $noteOn  la data dentro la frase
+     * @param  int  $searches  le ricerche finite, per la frase che le conta
      */
-    public function recordStatus(Album $album, AlbumStatus $status, ?CarbonImmutable $recheckOn = null, bool $isStalled = false): void
+    public function recordStatus(Album $album, AlbumStatus $status, ?StatusNote $note = null, ?CarbonImmutable $noteOn = null, int $searches = 0): void
     {
         if ($album->chosen_at === null) {
             throw new LogicException('Solo un album scelto ha uno stato.');
         }
 
         $album->status = $status;
-        $album->recheck_on = $recheckOn;
-        $album->is_stalled = $isStalled;
+        $album->note = $note;
+        $album->note_on = $noteOn;
+        $album->searches = $searches;
         $album->save();
     }
 
-    /** @param string $origin il nome del sito, o Reading::LIDARR */
-    public function recordReading(string $origin, bool $succeeded, CarbonImmutable $now): void
+    /**
+     * @param  string  $origin  il nome del sito, Reading::LIDARR o Reading::MUSICBRAINZ
+     * @param  bool  $isKeyRefused  Lidarr risponde, ma rifiuta la chiave (S-DOW-26)
+     * @param  bool  $areAlbumsGone  Lidarr risponde, ma non ha più nessuno degli album da seguire (S-DOW-13)
+     */
+    public function recordReading(string $origin, bool $succeeded, CarbonImmutable $now, bool $isKeyRefused = false, bool $areAlbumsGone = false): void
     {
-        Reading::query()->firstOrNew(['origin' => $origin])->record($succeeded, $now);
+        Reading::of($origin)->record($succeeded, $now, $isKeyRefused, $areAlbumsGone);
     }
 }

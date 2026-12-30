@@ -41,6 +41,12 @@ final class Display
         return self::relative($moment, $now, __('dates.since_time'), __('dates.since_yesterday_time'), __('dates.since_before_time'));
     }
 
+    /** Di quando è: «di oggi alle 14:20», «di ieri alle 14:20», «del 26-12-2026 alle 14:20». */
+    public static function of(CarbonInterface $moment, CarbonImmutable $now): string
+    {
+        return self::relative($moment, $now, __('dates.of_today'), __('dates.of_yesterday'), __('dates.of_before'));
+    }
+
     /** Da che giorno dura: «da oggi», «da ieri», «dal 26-12-2026». */
     public static function sinceDay(CarbonInterface $moment, CarbonImmutable $now): string
     {

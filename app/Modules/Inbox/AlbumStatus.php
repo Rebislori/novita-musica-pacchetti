@@ -13,10 +13,10 @@ enum AlbumStatus: string
     case Downloaded = 'downloaded';
     case NotFound = 'not_found';
 
-    /** @return list<self> gli stati che si tolgono con lo swipe (S-LIS-15) */
+    /** @return list<self> gli stati che si tolgono con lo swipe (S-LIS-15, S-DOW-05) */
     public static function removable(): array
     {
-        return [self::Downloaded, self::NotFound];
+        return [self::Downloaded, self::NotFound, self::Pending];
     }
 
     public function isRemovable(): bool
