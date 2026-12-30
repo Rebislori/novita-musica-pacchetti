@@ -21,6 +21,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('scelti', [InboxController::class, 'chosen'])->name('chosen');
     Route::post('album/{album}/scarica', [InboxController::class, 'choose'])->name('albums.choose');
     Route::post('album/{album}/annulla', [InboxController::class, 'undoChoice'])->name('albums.undo');
+    Route::post('album/{album}/scarta', [InboxController::class, 'dismiss'])->name('albums.dismiss');
+    Route::post('album/{album}/recupera', [InboxController::class, 'undoDismissal'])->name('albums.undo_dismissal');
     Route::post('album/{album}/togli', [InboxController::class, 'remove'])->name('albums.remove');
     Route::post('album/{album}/rimetti', [InboxController::class, 'restore'])->name('albums.restore');
 });

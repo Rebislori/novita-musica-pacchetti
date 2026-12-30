@@ -51,6 +51,7 @@ final class DatabaseSeeder extends Seeder
         ['Volume uno', 'Carla Finta', AlbumStatus::Pending, StatusNote::Unrecognised, 28, 0],
         ['Nona ora finta', 'Gino Segnaposto', AlbumStatus::Downloading, StatusNote::Stalled, null, 1],
         ['Disco di prova', 'Bruno Esempio', AlbumStatus::Downloading, null, null, 1],
+        ['Alba finta', 'Ferro Immaginario', AlbumStatus::Searching, StatusNote::Undelivered, null, 0],
     ];
 
     public function run(): void

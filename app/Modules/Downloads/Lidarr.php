@@ -23,6 +23,9 @@ final readonly class Lidarr
     /** Oltre, non risponde (S-DOW-14). */
     private const int MAX_SECONDS = 30;
 
+    /** Per sapere solo se il catalogo va: si chiede dopo che ha già fatto aspettare, e un giro deve stare in un minuto. */
+    private const int CATALOG_CHECK_SECONDS = 10;
+
     /** Come si presenta, qualunque nome gli sia stato dato: con la stessa API ci sono anche altri programmi. */
     private const string APP_NAME = 'Lidarr';
 
@@ -59,7 +62,11 @@ final readonly class Lidarr
     {
         try {
             foreach (['album/lookup', 'artist/lookup'] as $path) {
-                $this->askCatalog('GET', $path, ['query' => ['term' => 'lidarr:'.Str::uuid()]]);
+                $this->askCatalog('GET', $path, [
+                    'query' => ['term' => 'lidarr:'.Str::uuid()],
+                    'connect_timeout' => self::CATALOG_CHECK_SECONDS,
+                    'timeout' => self::CATALOG_CHECK_SECONDS,
+                ]);
             }
         } catch (EntryUnavailable) {
             return false;

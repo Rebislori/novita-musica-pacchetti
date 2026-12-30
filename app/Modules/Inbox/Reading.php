@@ -17,7 +17,7 @@ final class Reading extends Model
 
     public const string MUSICBRAINZ = 'MusicBrainz';
 
-    /** Con qualcosa da chiedergli si riprova ogni dieci minuti: se tace da più di così, nessuno gli chiede più niente. */
+    /** Con qualcosa da chiedergli si riprova ogni minuto: se tace da più di così, nessuno gli chiede più niente. */
     private const int MINUTES_STILL_DOWN = 60;
 
     /** Due errori più lontani di così sono due guasti diversi. */
@@ -93,7 +93,7 @@ final class Reading extends Model
     }
 
     /** L'ultima volta è andata male, e dopo questo momento. */
-    public function hasFailedAfter(CarbonImmutable $moment): bool
+    private function hasFailedAfter(CarbonImmutable $moment): bool
     {
         return $this->isFailing() && $this->updated_at > $moment;
     }

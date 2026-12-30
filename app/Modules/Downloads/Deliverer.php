@@ -16,20 +16,14 @@ use Throwable;
 /** Le consegne: riconosce ogni album scelto su MusicBrainz e lo dà a Lidarr, una volta sola (da S-DOW-01 a S-DOW-08). */
 final readonly class Deliverer
 {
-    /** Un giro dura meno di un minuto: chi non ci sta passa al prossimo, e intanto gli stati si leggono. */
+    /** Dopo, non si comincia un altro album: passa al prossimo giro, e intanto gli stati si leggono. */
     private const int MAX_SECONDS = 40;
-
-    /** Quanto si lascia in pace il catalogo quando non risponde (S-DOW-24). */
-    private const int MINUTES_TO_REST = 10;
 
     public function __construct(private Inbox $inbox, private Lidarr $lidarr, private MusicBrainz $musicBrainz, private Follower $follower) {}
 
+    /** Quando il catalogo non risponde il giro finisce lì, e riprova quello dopo (S-DOW-24). */
     public function deliver(CarbonImmutable $now): void
     {
-        if (Reading::ofMusicBrainz()->hasFailedAfter($now->subMinutes(self::MINUTES_TO_REST))) {
-            return;
-        }
-
         $deadline = $now->addSeconds(self::MAX_SECONDS);
 
         try {
@@ -102,6 +96,8 @@ final readonly class Deliverer
 
         $followed = FollowedAlbum::of($seen, $album->chosen_at ?? $now, $now);
         $delivery->complete($followed);
+        // Lidarr lo ha: se la ricerca qui sotto non parte, non si deve più leggere che non è arrivato (S-DOW-28).
+        $this->inbox->recordStatus($album, AlbumStatus::Searching);
         $this->follower->follow($followed->load('deliveries.album'), $seen, $queue[$seen->id] ?? null, null, $now);
     }
 
@@ -161,7 +157,7 @@ final readonly class Deliverer
         match (true) {
             $until === null => $this->inbox->recordStatus($album, AlbumStatus::NotFound, StatusNote::Refused),
             $delivery->isRefusalWorthTelling() => $this->inbox->recordStatus($album, AlbumStatus::Searching, StatusNote::Refusing, $until),
-            default => $this->inbox->recordStatus($album, AlbumStatus::Searching),
+            default => $this->inbox->recordStatus($album, AlbumStatus::Searching, StatusNote::Undelivered),
         };
     }
 }

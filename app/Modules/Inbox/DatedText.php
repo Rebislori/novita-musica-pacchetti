@@ -20,6 +20,6 @@ final readonly class DatedText
     public function __construct(string $text, ?CarbonInterface $on = null)
     {
         [$this->before, $this->after] = [...explode(':date', $text), ''];
-        $this->date = $on === null ? '' : Display::date($on);
+        $this->date = $on === null || ! str_contains($text, ':date') ? '' : Display::date($on);
     }
 }

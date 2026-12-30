@@ -15,8 +15,8 @@ use Symfony\Component\String\UnicodeString;
 
 /**
  * Un album trovato nei siti, con le regole della lista: quando si vede in «Da
- * scegliere», per quanto, e cosa succede con «Scarica» e con lo swipe. Un album
- * non si cancella mai: nascosto, sparito o tolto, si ricorda.
+ * scegliere», per quanto, e cosa succede con «Scarica», con «No» e con lo swipe. Un
+ * album non si cancella mai: nascosto, sparito, scartato o tolto, si ricorda.
  */
 final class Album extends Model
 {
@@ -28,7 +28,7 @@ final class Album extends Model
 
     protected $attributes = [
         'genre' => null, 'is_genre_guessed' => false, 'entered_on' => null, 'leaves_on' => null, 'chosen_at' => null, 'status' => null,
-        'note' => null, 'note_on' => null, 'searches' => 0, 'is_removed' => false,
+        'note' => null, 'note_on' => null, 'searches' => 0, 'is_removed' => false, 'is_dismissed' => false,
     ];
 
     protected $fillable = ['artist', 'title', 'artist_key', 'title_key'];
@@ -37,7 +37,7 @@ final class Album extends Model
     public static function toChoose(CarbonImmutable $now): Collection
     {
         return self::query()->with('reviews')
-            ->whereNull('chosen_at')->where('leaves_on', '>', $now->toDateString())->get()
+            ->whereNull('chosen_at')->where('is_dismissed', false)->where('leaves_on', '>', $now->toDateString())->get()
             ->filter(fn (self $album): bool => $album->isShown())
             ->sortBy([
                 fn (self $one, self $other): int => $other->reviews->count() <=> $one->reviews->count(),
@@ -120,17 +120,17 @@ final class Album extends Model
         $this->save();
     }
 
-    /** Una scelta sola, anche con un doppio tocco o da una pagina vecchia (S-LIS-11). */
+    /** Una scelta sola, anche con un doppio tocco o da una pagina vecchia (S-LIS-11); vale più di un «No» (S-LIS-21). */
     public function choose(CarbonImmutable $now): void
     {
-        self::query()->whereKey($this->id)->whereNull('chosen_at')->update(['chosen_at' => $now->utc(), 'status' => AlbumStatus::Searching]);
+        self::query()->whereKey($this->id)->whereNull('chosen_at')->update(['chosen_at' => $now->utc(), 'status' => AlbumStatus::Searching, 'note' => StatusNote::Undelivered, 'is_dismissed' => false]);
         $this->refresh();
     }
 
     /** Dopo il minuto non cambia niente: l'album è già partito (S-LIS-20). */
     public function undoChoice(CarbonImmutable $now): void
     {
-        self::query()->whereKey($this->id)->where('chosen_at', '>', $now->utc()->subSeconds(self::UNDO_SECONDS))->update(['chosen_at' => null, 'status' => null]);
+        self::query()->whereKey($this->id)->where('chosen_at', '>', $now->utc()->subSeconds(self::UNDO_SECONDS))->update(['chosen_at' => null, 'status' => null, 'note' => null]);
         $this->refresh();
     }
 
@@ -138,6 +138,20 @@ final class Album extends Model
     public function secondsToUndo(CarbonImmutable $now): int
     {
         return $this->chosen_at === null ? 0 : max(0, self::UNDO_SECONDS - (int) $this->chosen_at->diffInSeconds($now));
+    }
+
+    /** «No»: non torna più, qualunque recensione arrivi. Un album intanto scelto resta scelto (S-LIS-21). */
+    public function dismiss(): void
+    {
+        self::query()->whereKey($this->id)->whereNull('chosen_at')->update(['is_dismissed' => true]);
+        $this->refresh();
+    }
+
+    /** Il «Rimetti» di «Da scegliere»: il mese resta quello di prima (S-LIS-21). */
+    public function undoDismissal(): void
+    {
+        $this->is_dismissed = false;
+        $this->save();
     }
 
     /** Lo swipe: solo per gli stati che si possono togliere, anche se la pagina ne mostrava un altro (S-LIS-15). */
@@ -176,6 +190,7 @@ final class Album extends Model
             'note_on' => 'immutable_date',
             'searches' => 'integer',
             'is_removed' => 'boolean',
+            'is_dismissed' => 'boolean',
         ];
     }
 }

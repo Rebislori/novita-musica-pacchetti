@@ -25,6 +25,7 @@ return [
     'choice_find' => 'Lo ritrovi in',
     'choice_gone' => 'È già partito: si ferma da Lidarr.',
     'undo' => 'Annulla',
+    'dismiss' => 'No',
     'failed' => 'Non è riuscito.',
     'failed_help' => 'Riapri la pagina e riprova.',
 
@@ -55,6 +56,7 @@ return [
     // Sotto un album, con «:date» dove va la data (S-DOW-28).
     'unrecognised_note' => 'Su MusicBrainz non c\'è, o ha un altro nome. Si ricontrolla il :date.',
     'unknown_to_lidarr_note' => 'Lidarr non lo conosce ancora. Si ricontrolla il :date.',
+    'undelivered_note' => 'Non è ancora arrivato a Lidarr.',
     'upcoming_note' => 'Esce il :date: si cerca da quel giorno.',
     'searched_note' => 'Cercato :count volta su :total, ancora niente.|Cercato :count volte su :total, ancora niente.',
     'searched_again_note' => 'Cercato :count volta su :total, ancora niente. La prossima il :date.|Cercato :count volte su :total, ancora niente. La prossima il :date.',
@@ -65,10 +67,12 @@ return [
     'refused_note' => 'Lidarr lo ha rifiutato.',
     'failed_note' => 'Il download è fallito: guardalo in Lidarr.',
     'remove' => 'Togli',
+    // Anche dopo un «No» in «Da scegliere», con «removed_for_good».
     'removed' => '«:title» è tolto dalla lista.',
     'removed_downloaded' => 'I file scaricati non si cancellano.',
     'removed_not_found' => 'In Lidarr non cambia niente.',
     'removed_pending' => 'Il programma non lo cerca più.',
+    'removed_for_good' => 'Non torna più.',
     'restore' => 'Rimetti',
 
     // A chi consegna una recensione che non va: finisce nel log, non nella pagina.

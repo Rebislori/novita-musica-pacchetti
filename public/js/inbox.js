@@ -1,4 +1,4 @@
-// I gesti della lista: «Scarica», «Annulla», «Rimetti» e lo swipe che toglie. Ognuno è un modulo dentro un album
+// I gesti della lista: «Scarica», «Annulla», «No», «Rimetti» e lo swipe che toglie. Ognuno è un modulo dentro un album
 // ([data-album]); il programma risponde con l'album com'è adesso, che prende il posto di quello toccato, e il resto
 // della pagina non si muove. Le parole stanno tutte nella pagina.
 "use strict";
@@ -6,11 +6,12 @@
 const MAX_WAIT = 15000;
 // Sotto questi punti il dito non sta trascinando: è un tocco, o la pagina che scorre.
 const DRAG_START = 8;
-// Dopo la risposta «Annulla» sta dove stava «Scarica», e viceversa: per questo tempo i tocchi sull'album non valgono,
-// se no il secondo di un doppio tocco farebbe il contrario del primo (S-LIS-11).
+// Dopo la risposta «Annulla» sta dove stava «Scarica», e dopo un «No» sotto il dito salgono gli album seguenti: per questo
+// tempo i tocchi sugli album non valgono, se no il secondo di un doppio tocco farebbe un'altra cosa (S-LIS-11, S-LIS-21).
 const SECOND_TAP = 500;
 
-const justAnswered = new WeakSet();
+/** Fino a quando un tocco è il secondo di un doppio tocco. */
+let secondTapUntil = 0;
 
 /** L'album nuovo, o null se il gesto non è riuscito. */
 async function answer(form) {
@@ -38,10 +39,11 @@ async function send(form) {
   const fresh = await answer(form);
   if (fresh) {
     album.replaceWith(fresh);
-    fresh.querySelector("button")?.focus({ preventScroll: true });
+    // Su «Scarica», se c'è: un Invio di troppo non deve finire su «No».
+    (fresh.querySelector(".principale") ?? fresh.querySelector("button"))?.focus({ preventScroll: true });
     closeInTime(fresh);
     // Lo swipe non è un tocco: dopo, «Rimetti» risponde subito.
-    if (!form.matches("[data-swipe]")) ignoreSecondTap(fresh);
+    if (!form.matches("[data-swipe]")) secondTapUntil = performance.now() + SECOND_TAP;
     return;
   }
 
@@ -50,22 +52,21 @@ async function send(form) {
   putBack(album.querySelector(".scelto"));
 }
 
-function ignoreSecondTap(album) {
-  justAnswered.add(album);
-  setTimeout(() => justAnswered.delete(album), SECOND_TAP);
-}
-
 /** «Annulla» c'è finché il programma lo accetta (S-LIS-20). */
 function closeInTime(album) {
   const form = album.querySelector("[data-for-seconds]");
   if (form) setTimeout(() => form.remove(), form.dataset.forSeconds * 1000);
 }
 
+// Vale per i pulsanti e per i link alle recensioni.
+document.addEventListener("click", event => {
+  if (performance.now() < secondTapUntil && event.target.closest("[data-album]")) event.preventDefault();
+});
+
 document.addEventListener("submit", event => {
-  const album = event.target.closest("[data-album]");
-  if (!album) return;
+  if (!event.target.closest("[data-album]")) return;
   event.preventDefault();
-  if (!justAnswered.has(album)) send(event.target);
+  send(event.target);
 });
 
 // Lo swipe, con il dito o con il mouse, da una parte o dall'altra: oltre un terzo della riga l'album si toglie.

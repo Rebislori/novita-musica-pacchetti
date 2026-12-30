@@ -61,10 +61,16 @@ a { color: var(--accento-testo); text-decoration-thickness: var(--linea); text-u
 .siti a { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--tocco-minimo); border-top: var(--linea) solid; }
 .esito b { display: block; font: var(--peso-titoli) var(--modo-testo)/1.3 var(--font-titoli); text-transform: uppercase; }
 
-/* Dopo «Scarica»: l'esito e, accanto, «Annulla». Dopo uno swipe: cosa è stato tolto e «Rimetti». */
+/* «No» accanto a «Scarica», che resta il pulsante grande. */
+.azioni { display: flex; gap: var(--s3); }
+.azioni > :first-child { flex: none; min-width: var(--larghezza-breve); }
+.azioni > :last-child { flex: 1; }
+
+/* Dopo «Scarica»: l'esito e, accanto, «Annulla». Dopo «No» o uno swipe: cosa è stato tolto e «Rimetti». */
 .scelta-fatta, .tolto { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--s8); }
 .tolto { padding: var(--s2) var(--margine-lati); }
 .scelta-fatta form, .tolto form, .scelta-fatta .pulsante, .tolto .pulsante { flex: none; width: auto; }
+.scelta-fatta > p, .tolto > p { min-width: 0; overflow-wrap: anywhere; }
 
 /* La tabella «Scelti»: una riga per album, titolo e artista a sinistra, lo stato a destra, sotto una nota se serve. */
 .scelti { border-bottom: var(--linea) solid var(--bordo); }

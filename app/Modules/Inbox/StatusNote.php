@@ -13,6 +13,9 @@ enum StatusNote: string
     case Unrecognised = 'unrecognised';
     case UnknownToLidarr = 'unknown_to_lidarr';
 
+    /** «In ricerca» dal tocco su «Scarica», finché Lidarr non lo ha. */
+    case Undelivered = 'undelivered';
+
     /** «In ricerca»: con il giorno in cui esce, o le ricerche finite e la prossima, o fino a quando si riprova. */
     case Upcoming = 'upcoming';
     case Searched = 'searched';
@@ -27,16 +30,16 @@ enum StatusNote: string
     case Refused = 'refused';
     case Failed = 'failed';
 
-    /** La frase con la sua data; niente per un rifiuto che si riprova, che è un avviso in cima (S-DOW-16). */
+    /** La frase con la sua data. Di un rifiuto che si riprova dice solo che non è arrivato: il resto è nell'avviso in cima (S-DOW-16). */
     public static function under(Album $album): ?DatedText
     {
         $text = match ($album->note) {
             null => $album->status === AlbumStatus::NotFound ? __('inbox.not_found_note') : '',
             self::Unrecognised => __('inbox.unrecognised_note'),
             self::UnknownToLidarr => __('inbox.unknown_to_lidarr_note'),
+            self::Undelivered, self::Refusing => __('inbox.undelivered_note'),
             self::Upcoming => __('inbox.upcoming_note'),
             self::Searched => Lang::choice($album->note_on === null ? 'inbox.searched_note' : 'inbox.searched_again_note', $album->searches, ['total' => Inbox::SEARCHES]),
-            self::Refusing => '',
             self::Stalled => __('inbox.stalled_note'),
             self::Stopped => __('inbox.stopped_note'),
             self::Gone => __('inbox.gone_note'),

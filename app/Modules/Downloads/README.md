@@ -39,7 +39,9 @@ Ogni minuto, da `routes/console.php`, prima la lettura (ogni cinque) e poi le co
 - **Chi crea una `Connection` ne fa coprire indirizzo e chiave nel log**, da lì in poi: vale anche per la chiave sbagliata che si sta provando.
 - **Un rinvio non si segue**: la chiave finirebbe a un altro indirizzo. Con una «URL Base» in Lidarr, l'indirizzo si scrive intero, `/lidarr` compreso.
 - **Lidarr spento scrive nel log una riga sola**, quando smette: l'avviso in «Scelti» dice il resto.
-- **Le consegne non hanno un servizio loro**, come invece i siti: si fermano dopo 40 secondi e riprendono al minuto dopo, così gli stati si leggono lo stesso.
+- **Le consegne non hanno un servizio loro**, come invece i siti: dopo 40 secondi non cominciano un altro album e riprendono al minuto dopo, così gli stati si leggono lo stesso.
+- **MusicBrainz è spesso sovraccarico**: il 2026-12-30, per più di mezz'ora, ha risposto a una domanda su dieci o meno. Per questo si riprova a ogni giro, e finché l'album non arriva a Lidarr «Scelti» lo dice (S-DOW-24, S-DOW-28).
+- **Se il catalogo di Lidarr va, ma lento**, oltre `CATALOG_CHECK_SECONDS`, risulta giù: un album che dà errore si riprova a ogni giro invece che ogni giorno, e non diventa «Non trovato». Nessuna scelta si perde; se succede per giorni, si alza quel numero.
 - **Una ricerca si conta quando finisce** (`lastSearchTime`), chiunque l'abbia chiesta; quella di un album appena aggiunto parte alla lettura dopo, perché prima Lidarr non sa quanto dura e scarta tutto.
 - **Un album che dà errore non sta mai davanti agli altri**: si segna provato prima di provare, e al giro dopo passa in fondo (`Delivery::next()`).
 - **«Lo hai fermato tu» può comparire per sbaglio**, dopo un riavvio di Lidarr o se il programma che scarica non risponde: la coda è vuota per qualche minuto. Torna giusto da solo quando l'album riappare in coda, arriva o fallisce.

@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 
 /**
- * Le due parti della lista e i loro quattro gesti. Un gesto risponde con il solo
+ * Le due parti della lista e i loro gesti. Un gesto risponde con il solo
  * album com'è adesso, e public/js/inbox.js lo mette al posto di quello toccato:
  * la pagina aperta non si muove (S-LIS-10, S-LIS-15).
  */
@@ -60,6 +60,20 @@ final class InboxController
     public function undoChoice(Album $album): View
     {
         $album->undoChoice(LocalClock::now());
+
+        return $this->card($album);
+    }
+
+    public function dismiss(Album $album): View
+    {
+        $album->dismiss();
+
+        return $this->card($album);
+    }
+
+    public function undoDismissal(Album $album): View
+    {
+        $album->undoDismissal();
 
         return $this->card($album);
     }

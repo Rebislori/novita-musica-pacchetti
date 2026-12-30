@@ -51,6 +51,7 @@
   --tocco-minimo: 44px;        /* niente da toccare più piccolo */
   --margine-lati: 14px;        /* bordo della pagina sul telefono */
   --larghezza-pagina: 560px;
+  --larghezza-breve: 77px;     /* il «No», accanto al pulsante principale */
   --linea: 2px;                /* righe dei siti */
   --linea-forte: 3px;          /* contorno di campi e pulsanti vuoti */
   --striscia: 13px;            /* altezza della striscia tra due album */

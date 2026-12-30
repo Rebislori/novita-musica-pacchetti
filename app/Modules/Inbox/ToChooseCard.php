@@ -29,6 +29,11 @@ final readonly class ToChooseCard
     /** @var list<array{name: string, url: string, score: string}> */
     public array $sites;
 
+    public bool $isDismissed;
+
+    /** Al posto dell'album, dopo «No». */
+    public string $dismissedNote;
+
     public bool $isChosen;
 
     public int $secondsToUndo;
@@ -52,6 +57,8 @@ final readonly class ToChooseCard
             'url' => $review->url,
             'score' => $review->score === null ? __('inbox.no_score') : __('inbox.score', ['score' => Display::score($review->score)]),
         ])->all());
+        $this->isDismissed = $album->is_dismissed;
+        $this->dismissedNote = __('inbox.removed', ['title' => $album->title]).' '.__('inbox.removed_for_good');
         $this->isChosen = $album->chosen_at !== null;
         $this->secondsToUndo = $album->secondsToUndo($now);
     }
