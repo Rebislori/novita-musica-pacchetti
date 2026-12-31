@@ -42,7 +42,8 @@ final class InboxController
         $albums = Album::chosen();
 
         return view('chosen', $this->frame($now) + [
-            'albums' => $albums->map(fn (Album $album): ChosenRow => new ChosenRow($album)),
+            'hasChosen' => $albums->isNotEmpty(),
+            'albums' => $albums->reject(fn (Album $album): bool => ChosenNotice::isAbout($album, $lidarr))->map(fn (Album $album): ChosenRow => new ChosenRow($album)),
             'statusesRead' => $readAt === null ? __('inbox.statuses_never_read') : __('inbox.statuses_read', ['when' => Display::moment($readAt, $now)]),
             'problems' => ChosenNotice::current($albums, $lidarr, $now),
             // Se Lidarr non si legge, di quando sono gli stati lo dice l'avviso.

@@ -42,7 +42,7 @@ a { color: var(--accento-testo); text-decoration-thickness: var(--linea); text-u
 .voci a[aria-current] { background: var(--accento); color: var(--su-accento); text-decoration: none; clip-path: var(--taglio-voce); }
 
 /* Avviso: prima il fatto, poi cosa succede o cosa fare. Quieto: non è un guasto. */
-.avviso { padding: var(--s3) var(--s5) var(--s4) var(--s4); background: var(--errore-fondo); color: var(--su-errore-fondo); font-size: var(--modo-nota); transform: rotate(var(--giro-avviso)); clip-path: var(--taglio-avviso); }
+.avviso { padding: var(--s3) var(--s5) var(--s4) var(--s4); background: var(--errore-fondo); color: var(--su-errore-fondo); font-size: var(--modo-nota); transform: rotate(var(--giro-avviso)); clip-path: var(--taglio-avviso); overflow-wrap: anywhere; }
 .avviso b { display: block; font: var(--peso-titoli) var(--modo-testo)/1.25 var(--font-titoli); }
 .avviso.quieto { background: var(--superficie); color: var(--testo); transform: none; }
 

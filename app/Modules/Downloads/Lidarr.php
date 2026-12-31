@@ -95,6 +95,8 @@ final readonly class Lidarr
             'title' => $album->title,
             'monitored' => true,
             'anyReleaseOk' => true,
+            // Se il catalogo non ha la copertina Lidarr tiene queste, e senza l'elenco rifiuta l'album.
+            'images' => [],
             'addOptions' => ['searchForNewAlbum' => false],
             // Niente «addOptions» dell'artista: con quelle Lidarr smette di seguire un secondo album scelto subito dopo.
             'artist' => [

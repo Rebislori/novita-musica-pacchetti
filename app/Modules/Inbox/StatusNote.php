@@ -30,7 +30,7 @@ enum StatusNote: string
     case Refused = 'refused';
     case Failed = 'failed';
 
-    /** La frase con la sua data. Di un rifiuto che si riprova dice solo che non è arrivato: il resto è nell'avviso in cima (S-DOW-16). */
+    /** La frase con la sua data. Un rifiuto che si riprova si legge qui solo quando il suo avviso non c'è (`ChosenNotice::isAbout()`). */
     public static function under(Album $album): ?DatedText
     {
         $text = match ($album->note) {

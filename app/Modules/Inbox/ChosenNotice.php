@@ -33,11 +33,17 @@ final readonly class ChosenNotice
             $notices[] = new self(__('inbox.musicbrainz_failing', ['since' => $since]), new DatedText(__('inbox.choices_wait').' '.__('inbox.other_statuses_fine')));
         }
 
-        foreach ($albums->where('note', StatusNote::Refusing) as $album) {
-            $notices[] = new self(__('inbox.refusing', ['title' => $album->title]), new DatedText(__('inbox.refusing_help'), $album->note_on));
+        foreach ($albums->filter(fn (Album $album): bool => self::isAbout($album, $lidarr)) as $album) {
+            $notices[] = new self(__('inbox.refusing', ['title' => $album->title, 'artist' => $album->artist]), new DatedText(__('inbox.refusing_help'), $album->note_on));
         }
 
         return $notices;
+    }
+
+    /** Un album rifiutato ha un avviso suo, e nell'elenco non si ripete; se Lidarr non si legge l'avviso non c'è, e l'album torna lì (S-DOW-16). */
+    public static function isAbout(Album $album, Reading $lidarr): bool
+    {
+        return $album->note === StatusNote::Refusing && ! $lidarr->isFailing();
     }
 
     /** Cosa fare, di quando sono gli stati e cosa succede alle scelte (S-LIS-14, S-DOW-13, S-DOW-26). */

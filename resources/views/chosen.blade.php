@@ -11,12 +11,12 @@
 @endsection
 
 @section('albums')
-    @if ($albums->isEmpty())
+    @if (! $hasChosen)
         <div class="vuoto">
             <h2 class="titolo">{{ __('inbox.chosen_empty') }}</h2>
             <p>{{ __('inbox.chosen_empty_help') }}</p>
         </div>
-    @else
+    @elseif ($albums->isNotEmpty())
         <ul class="scelti">
             @foreach ($albums as $album)
                 @include('parts.chosen_row')

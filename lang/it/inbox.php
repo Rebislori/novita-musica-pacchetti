@@ -44,7 +44,7 @@ return [
     'albums_gone_help' => 'Se hai rimesso una copia vecchia di Lidarr, aggiungili di nuovo da lì.',
     'musicbrainz_failing' => 'MusicBrainz non risponde :since.',
     'other_statuses_fine' => 'Gli altri stati sono aggiornati.',
-    'refusing' => 'Lidarr rifiuta «:title».',
+    'refusing' => 'Lidarr rifiuta «:title» di :artist.',
     'refusing_help' => 'Si riprova ogni giorno fino al :date.',
     'chosen_empty' => 'Nessun album scelto.',
     'chosen_empty_help' => 'Tocca «Scarica» su un album in «Da scegliere» e lo ritrovi qui.',
