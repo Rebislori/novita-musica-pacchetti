@@ -17,7 +17,7 @@ Tiene in Plex tre playlist da ascoltare con Symfonium: «Novità», «Album col 
 3. **File** (`Matcher`): gli album in attesa, quando Plex ne ha tutti i file, diventano brani da mettere.
 4. **Artisti** (`Artists`): il cuore a un album porta dentro tutto l'artista; se ne entra uno, si cercano i file dei suoi album.
 5. **Cuori** (`Promoter`): cosa passa da una playlist all'altra, e cosa esce.
-6. **Scrive** (`Keeper::write`): la differenza tra ciò che si vuole e ciò che c'è.
+6. **Scrive** (`Keeper::write`): la differenza tra ciò che si vuole e ciò che c'è. «Novità» per ultima: un album ne esce quando in «Album col cuore» Plex lo ha preso.
 
 Tutto ciò che si decide sta nel database, e a Plex si scrive solo alla fine: se si spegne a metà, il giro dopo riparte dalla differenza.
 

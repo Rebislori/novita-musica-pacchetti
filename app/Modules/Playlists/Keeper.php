@@ -59,6 +59,10 @@ final class Keeper
     public function write(CarbonImmutable $now): void
     {
         foreach (self::WRITING_ORDER as $kind) {
+            if ($kind === PlaylistKind::Samples) {
+                $this->letGoOfPassed();
+            }
+
             $this->writeOne(Playlist::of($kind), $now);
         }
     }
@@ -83,6 +87,14 @@ final class Keeper
                 $this->lookAgain(LibraryAlbum::query()->whereKey($album->id), $now);
             }
         }
+    }
+
+    /** Un album passato avanti esce intero da «Novità», ma solo quando di là c'è davvero: Plex può averlo rifiutato (S-PLA-17). */
+    private function letGoOfPassed(): void
+    {
+        PlacedTrack::wantedIn(PlaylistKind::Samples)
+            ->whereIn('placement_id', Placement::query()->whereIn('library_album_id', Placement::settledIn(PlaylistKind::HeartedAlbums)->select('library_album_id'))->select('id'))
+            ->update(['is_wanted' => false]);
     }
 
     /**

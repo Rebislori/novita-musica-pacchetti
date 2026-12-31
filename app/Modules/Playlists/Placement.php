@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Playlists;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,14 @@ final class Placement extends Model
     public function placedTracks(): HasMany
     {
         return $this->hasMany(PlacedTrack::class);
+    }
+
+    /** @return Builder<self> quelli che Plex ha preso, o da cui l'album è già uscito: non quelli che aspettano ancora di entrarci */
+    public static function settledIn(PlaylistKind $kind): Builder
+    {
+        return self::query()->whereRelation('playlist', 'kind', $kind)->where(fn (Builder $placement) => $placement
+            ->whereHas('placedTracks', fn (Builder $track) => $track->whereNotNull('placed_as'))
+            ->orWhereDoesntHave('placedTracks', fn (Builder $track) => $track->where('is_wanted', true)));
     }
 
     /** Ci mette tutto l'album. Se c'è già, solo i brani che l'edizione di prima non aveva; se ne è uscito, niente (S-PLA-09). */

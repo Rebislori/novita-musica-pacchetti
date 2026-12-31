@@ -61,12 +61,6 @@ final readonly class Hearts
             ->merge($this->albumsOfNewArtists($now));
     }
 
-    /** @return Builder<LibraryTrack> i brani con il cuore, di qualunque giorno sia (S-PLA-17) */
-    public function onTracks(): Builder
-    {
-        return LibraryTrack::query()->whereIntegerInRaw('plex_id', $this->tracks)->whereRelation('album', 'waiting_since', null);
-    }
-
     /** @return Builder<LibraryAlbum> quelli di «Novità» con un brano che ha preso il cuore (S-PLA-05) */
     public function albumsWithTracks(): Builder
     {
