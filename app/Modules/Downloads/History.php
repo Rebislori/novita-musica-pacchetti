@@ -20,9 +20,14 @@ final readonly class History
     private const string IGNORED = 'downloadIgnored';
 
     /** Un brano solo: il download può essere ancora a metà. */
-    private const string TRACK_IMPORTED = 'trackFileImported';
+    public const string TRACK_IMPORTED = 'trackFileImported';
 
-    private const array IMPORTED = [self::TRACK_IMPORTED, 'downloadImported'];
+    public const string DOWNLOAD_IMPORTED = 'downloadImported';
+
+    /** Un file tolto dalla libreria, anche solo per metterne uno migliore. */
+    public const string TRACK_DELETED = 'trackFileDeleted';
+
+    private const array IMPORTED = [self::TRACK_IMPORTED, self::DOWNLOAD_IMPORTED];
 
     /** Con queste parole Lidarr segna un download scartato dal proprietario, che per lui è «fallito» come gli altri. */
     private const string BY_HAND = 'Manually marked as failed';

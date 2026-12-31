@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
@@ -20,13 +21,16 @@ use Override;
  */
 final class FollowedAlbum extends Model
 {
+    /** Chi ne aspetta lo stato: gli album della lista, e il disco che completa un artista (S-PLA-19). */
+    public const array AWAITED_BY = ['deliveries.album', 'discographyAlbum'];
+
     private const int DAYS_BETWEEN_SEARCHES = 3;
 
     protected $attributes = ['searches' => 0, 'asked_at' => null, 'is_queued' => false, 'ending' => null];
 
     protected $fillable = ['catalog_code', 'lidarr_id', 'counted_at', 'searches_from', 'next_search_on'];
 
-    /** Le ricerche si contano da quando l'album è stato scelto, chiunque le abbia chieste. */
+    /** Le ricerche si contano da quando l'album è stato scelto, o da quando serve a completare un artista, chiunque le abbia chieste. */
     public static function of(LidarrAlbum $seen, CarbonImmutable $chosenAt, CarbonImmutable $now): self
     {
         $day = $chosenAt->setTimezone($now->getTimezone())->toDateString();
@@ -36,20 +40,30 @@ final class FollowedAlbum extends Model
 
     public static function withCode(string $code): ?self
     {
-        return self::query()->with('deliveries.album')->firstWhere('catalog_code', $code);
+        return self::query()->with(self::AWAITED_BY)->firstWhere('catalog_code', $code);
     }
 
-    /** @return Collection<int, self> quelli di cui si legge lo stato: non gli scaricati né i tolti dalla lista (S-DOW-11) */
+    /**
+     * @return Collection<int, self> quelli di cui si legge lo stato: non gli scaricati né i tolti dalla lista (S-DOW-11); un
+     *                               disco che completa un artista, finché non arriva o non si trova (S-PLA-19)
+     */
     public static function toRead(): Collection
     {
-        return self::query()->with('deliveries.album')
-            ->whereHas('deliveries.album', fn (Builder $album) => $album->where('is_removed', false)->whereNot('status', AlbumStatus::Downloaded))->get();
+        return self::query()->with(self::AWAITED_BY)
+            ->whereHas('deliveries.album', fn (Builder $album) => $album->where('is_removed', false)->whereNot('status', AlbumStatus::Downloaded))
+            ->orWhereHas('discographyAlbum', fn (Builder $album) => $album->whereNotIn('status', [AlbumStatus::Downloaded, AlbumStatus::NotFound]))->get();
     }
 
     /** @return HasMany<Delivery, $this> */
     public function deliveries(): HasMany
     {
         return $this->hasMany(Delivery::class);
+    }
+
+    /** @return HasOne<DiscographyAlbum, $this> */
+    public function discographyAlbum(): HasOne
+    {
+        return $this->hasOne(DiscographyAlbum::class);
     }
 
     /** Lo stesso numero può essere di un altro album, dopo una copia ripristinata; il codice cambia se MusicBrainz unisce due voci (S-DOW-13). */

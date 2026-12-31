@@ -11,7 +11,7 @@ use App\Support\LocalClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 
-/** Da ciò che Lidarr dice di un album: lo fa cercare se tocca a lui, e ne scrive lo stato nella Lista. */
+/** Da ciò che Lidarr dice di un album: lo fa cercare se tocca a lui, e ne scrive lo stato, nella Lista se è stato scelto. */
 final readonly class Follower
 {
     public function __construct(private Inbox $inbox, private Lidarr $lidarr) {}
@@ -32,6 +32,8 @@ final readonly class Follower
         foreach ($followed->deliveries as $delivery) {
             $this->inbox->recordStatus($delivery->album, $status, $note, $noteOn, $followed->searches);
         }
+
+        $followed->discographyAlbum?->record($status, $note);
     }
 
     /** Un errore su questo album solo vale come una ricerca persa: si richiede domani, e gli altri vanno avanti (S-DOW-12). */

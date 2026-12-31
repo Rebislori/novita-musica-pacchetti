@@ -22,19 +22,31 @@ final readonly class Deliverer
 
     public function __construct(private Inbox $inbox, private Lidarr $lidarr, private MusicBrainz $musicBrainz, private Follower $follower) {}
 
-    /** Quando il catalogo non risponde il giro finisce lì, e riprova quello dopo (S-DOW-24). */
-    public function deliver(CarbonImmutable $now): void
+    /**
+     * Quando il catalogo non risponde il giro finisce lì, e riprova quello dopo (S-DOW-24).
+     *
+     * @return bool vero se per ora non ne resta nessuno da consegnare
+     */
+    public function deliver(CarbonImmutable $now): bool
     {
         $deadline = $now->addSeconds(self::MAX_SECONDS);
 
         try {
-            while (LocalClock::now()->lt($deadline) && ($delivery = Delivery::next($now)) !== null) {
+            while (LocalClock::now()->lt($deadline)) {
+                $delivery = Delivery::next($now);
+
+                if ($delivery === null) {
+                    return true;
+                }
+
                 $this->attempt($delivery, $now);
                 $this->inbox->recordReading(Reading::MUSICBRAINZ, true, $now);
             }
         } catch (CatalogUnavailable) {
             $this->inbox->recordReading(Reading::MUSICBRAINZ, false, $now);
         }
+
+        return false;
     }
 
     /** Un album che dà errore non ferma gli altri; Lidarr spento o il catalogo giù sì (S-DOW-14, S-DOW-24). */
@@ -109,7 +121,7 @@ final readonly class Deliverer
         $delivery->complete($followed);
         // Lidarr lo ha: se la ricerca qui sotto non parte, non si deve più leggere che non è arrivato (S-DOW-28).
         $this->inbox->recordStatus($album, AlbumStatus::Searching);
-        $this->follower->follow($followed->load('deliveries.album'), $seen, $queue[$seen->id] ?? null, null, $now);
+        $this->follower->follow($followed->load(FollowedAlbum::AWAITED_BY), $seen, $queue[$seen->id] ?? null, null, $now);
     }
 
     /** Nel catalogo è lo stesso di un altro già consegnato: ne prende lo stato, e al resto pensano le letture (S-DOW-02, S-DOW-27). */
@@ -126,19 +138,7 @@ final readonly class Deliverer
     /** L'album in Lidarr, aggiunto se non c'era; niente se dalla sua libreria è appena sparito. */
     private function handOver(LidarrAlbum $found): ?LidarrAlbum
     {
-        if ($found->id === 0) {
-            return $this->add($found);
-        }
-
-        $seen = $this->lidarr->album($found->id);
-
-        if ($seen === null || $seen->isMonitored || $seen->isWhole) {
-            return $seen;
-        }
-
-        $this->lidarr->monitor($seen->id);
-
-        return $this->lidarr->album($seen->id);
+        return $found->id === 0 ? $this->add($found) : $this->lidarr->makeWanted($found->id);
     }
 
     /** Se la risposta si perde, l'album può essere arrivato lo stesso: allora adesso è in libreria (S-DOW-02). */

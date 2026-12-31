@@ -77,8 +77,11 @@ final readonly class StatusReader
     {
         $seen = $followed->map($this->find(...));
 
-        // Uno può averlo tolto il proprietario; tutti insieme no: è successo qualcosa a Lidarr.
-        if ($followed->count() > 1 && $seen->filter()->isEmpty()) {
+        // Uno può averlo tolto il proprietario; tutti insieme no: è successo qualcosa a Lidarr. I dischi che completano un
+        // artista invece spariscono insieme, se il proprietario lo toglie da Lidarr: quelli non contano (S-PLA-19).
+        $chosen = $followed->filter(fn (FollowedAlbum $one): bool => $one->deliveries->isNotEmpty());
+
+        if ($chosen->count() > 1 && $seen->filter()->isEmpty()) {
             return false;
         }
 
@@ -108,6 +111,8 @@ final readonly class StatusReader
         foreach ($followed->deliveries as $delivery) {
             $this->inbox->recordStatus($delivery->album, AlbumStatus::NotFound, StatusNote::Gone);
         }
+
+        $followed->discographyAlbum?->record(AlbumStatus::NotFound);
 
         $followed->delete();
     }

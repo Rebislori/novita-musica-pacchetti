@@ -114,10 +114,18 @@ final readonly class Lidarr
         return LidarrAlbum::from($added);
     }
 
-    /** Lo fa risultare da scaricare: solo lui, senza toccare l'artista (S-DOW-08). */
-    public function monitor(int $id): void
+    /** Fa risultare da scaricare un album in libreria: solo lui, senza toccare l'artista (S-DOW-08). Niente se è sparito. */
+    public function makeWanted(int $id): ?LidarrAlbum
     {
+        $seen = $this->album($id);
+
+        if ($seen === null || $seen->isMonitored || $seen->isWhole) {
+            return $seen;
+        }
+
         $this->wanted($this->send('PUT', 'album/monitor', ['json' => ['albumIds' => [$id], 'monitored' => true]]));
+
+        return $this->album($id);
     }
 
     public function search(int $id): void
@@ -138,6 +146,14 @@ final readonly class Lidarr
         $album = $this->successful($response)->json();
 
         return LidarrAlbum::from($album);
+    }
+
+    /** Un album dal suo numero, se è ancora il suo: dopo una copia ripristinata può essere di un altro (S-DOW-13). */
+    public function find(int $id, string $code): ?LidarrAlbum
+    {
+        $album = $this->album($id);
+
+        return $album?->code === $code ? $album : $this->albumByCode($code);
     }
 
     /** Pesante: conta i brani di tutta la libreria. Solo per un album che non è più al suo numero. */
@@ -176,6 +192,55 @@ final readonly class Lidarr
         $events = $this->data('history/since', ['date' => $since->toIso8601ZuluString()])->json();
 
         return History::from($events);
+    }
+
+    /** @return array<int, CarbonImmutable> gli album di cui è finito un download, per numero, e quando è finito l'ultimo */
+    public function downloadedSince(CarbonImmutable $since): array
+    {
+        /** @var list<Event> $events */
+        $events = $this->data('history/since', ['date' => $since->toIso8601ZuluString(), 'eventType' => History::DOWNLOAD_IMPORTED])->json();
+
+        $downloaded = [];
+
+        // Le date di Lidarr si confrontano come testo; di ogni album resta l'ultima.
+        foreach (collect($events)->sortBy('date') as $event) {
+            $downloaded[$event['albumId']] = CarbonImmutable::parse($event['date']);
+        }
+
+        return $downloaded;
+    }
+
+    /** Quando è arrivato; niente se in libreria c'era già (S-PLA-01). */
+    public function arrivalOf(LidarrAlbum $album): ?CarbonImmutable
+    {
+        /** @var list<Event> $events */
+        $events = $this->data('history/artist', ['artistId' => (string) $album->artistId, 'albumId' => (string) $album->id])->json();
+
+        return Arrival::of($events, $album->tracks);
+    }
+
+    /** @return list<LidarrAlbum> tutti gli album dell'artista, dei tipi che vogliono le sue impostazioni in Lidarr */
+    public function albumsOf(int $artistId): array
+    {
+        /** @var list<Answer> $found */
+        $found = $this->data('album', ['artistId' => (string) $artistId])->json();
+
+        return array_map(LidarrAlbum::from(...), $found);
+    }
+
+    /** @return list<string> dove stanno i file di un album, dalla cartella dell'artista in poi: prima, in Plex, è diverso (S-PLA-02) */
+    public function filesOf(int $id, string $code): array
+    {
+        $album = $this->find($id, $code);
+
+        if ($album === null) {
+            return [];
+        }
+
+        /** @var list<array{path: string}> $files */
+        $files = $this->data('trackfile', ['albumId' => (string) $album->id])->json();
+
+        return array_map(fn (array $file): string => Str::after($file['path'], dirname($album->artistFolder).'/'), $files);
     }
 
     /** @param array<string, string> $query */

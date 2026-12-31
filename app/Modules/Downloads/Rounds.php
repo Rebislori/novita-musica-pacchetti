@@ -36,7 +36,12 @@ final readonly class Rounds
 
         $this->run($now, function (Connection $connection) use ($now): void {
             $lidarr = new Lidarr($connection);
-            new Deliverer($this->inbox, $lidarr, new MusicBrainz($connection->contact), new Follower($this->inbox, $lidarr))->deliver($now);
+            $follower = new Follower($this->inbox, $lidarr);
+
+            // I dischi che completano un artista vengono dopo gli album scelti (S-PLA-19).
+            if (new Deliverer($this->inbox, $lidarr, new MusicBrainz($connection->contact), $follower)->deliver($now)) {
+                new Discography($lidarr, $follower)->ask($now);
+            }
         });
     }
 

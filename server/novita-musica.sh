@@ -7,6 +7,7 @@
 #   novita-musica riapri       riapre la pagina rimasta ferma dopo un'interruzione, senza aggiornare
 #   novita-musica password     mette o cambia la password della lista
 #   novita-musica lidarr       solo nella definitiva: collega Lidarr, o cambia indirizzo, chiave e contatto
+#   novita-musica plex         solo nella definitiva: collega Plex per le playlist, o rifà il collegamento
 #   novita-musica dati-finti   solo nella prova: riporta i dati finti di partenza
 #
 # La prima volta: bash novita-musica.sh aggiorna prova   (oppure: aggiorna definitiva)
@@ -128,7 +129,7 @@ configure() {
         install -m 0644 "$from/php/pool.conf" "/etc/php/$PHP/fpm/pool.d/novita-musica.conf" &&
         install -m 0644 "$from/php/novita-musica.ini" "/etc/php/$PHP/fpm/conf.d/99-novita-musica.ini" &&
         install -m 0644 "$from/php/novita-musica.ini" "/etc/php/$PHP/cli/conf.d/99-novita-musica.ini" &&
-        install -m 0644 "$from"/systemd/* /etc/systemd/system/ && # i lavori, e la lettura dei siti se quella versione ce l'ha
+        install -m 0644 "$from"/systemd/* /etc/systemd/system/ && # i lavori, e i servizi a parte che ha quella versione
         install -m 0644 "$from/apt/20novita-musica" /etc/apt/apt.conf.d/20novita-musica &&
         install -m 0755 "$from/novita-musica.sh" /usr/local/sbin/.novita-musica.nuovo &&
         mv /usr/local/sbin/.novita-musica.nuovo /usr/local/sbin/novita-musica &&
@@ -162,7 +163,7 @@ close_page() { artisan "$1" down --retry=60 --refresh=15 >>"$LOG" 2>&1; }
 
 pause_service() {
     # Il giro dei lavori in corso ha due minuti per finire: usa il codice e il database di prima. La lettura dei
-    # siti invece si ferma con i lavori (PartOf) e ricomincia da capo dopo.
+    # siti e le playlist invece si fermano con i lavori (PartOf) e riprendono dopo.
     systemctl stop "$JOBS.timer" 2>/dev/null || true
     local seconds=0
     while [ "$(systemctl is-active "$JOBS.service")" = activating ] && [ "$seconds" -lt 120 ]; do
@@ -459,6 +460,7 @@ reopen() {
 
 set_password() { artisan "$BASE/attuale" access:password; }
 connect_lidarr() { artisan "$BASE/attuale" downloads:connect; }
+connect_plex() { artisan "$BASE/attuale" playlists:connect; }
 
 reset_fake_data() {
     [ "$(environment)" = staging ] || stop "i dati finti ci sono solo nella prova."
@@ -475,6 +477,7 @@ case "${1:-}" in
     riapri) take_lock; reopen ;;
     password) take_lock; set_password ;;
     lidarr) take_lock; connect_lidarr ;;
+    plex) take_lock; connect_plex ;;
     dati-finti) take_lock; reset_fake_data ;;
-    *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

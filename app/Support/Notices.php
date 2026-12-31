@@ -27,15 +27,42 @@ final class Notices
         Cache::forever(self::LAST_RUN, LocalClock::now()->toIso8601String());
     }
 
+    /**
+     * Ciò che un modulo ha da dire adesso, al posto di quello che aveva detto prima.
+     *
+     * @param  array<string, CarbonImmutable>  $notices  il testo, e da quando si mostra
+     */
+    public static function tell(NoticeTopic $topic, array $notices): void
+    {
+        Cache::forever(self::cacheKey($topic), array_map(fn (CarbonImmutable $from): string => $from->toIso8601String(), $notices));
+    }
+
     /** @return list<string> */
     public static function current(CarbonImmutable $now, float $freeBytes): array
     {
         $lastRun = Cache::get(self::LAST_RUN);
         $jobsStopped = ! is_string($lastRun) || CarbonImmutable::parse($lastRun)->addMinutes(self::JOBS_SILENT_MINUTES)->isBefore($now);
 
+        $told = array_merge(...array_map(self::toldBy(...), NoticeTopic::cases()));
+
         return array_keys(array_filter([
             __('notices.jobs_stopped') => $jobsStopped,
             __('notices.disk_low') => $freeBytes < self::MIN_FREE_BYTES,
+            ...array_map(fn (string $from): bool => CarbonImmutable::parse($from)->lte($now), $told),
         ]));
+    }
+
+    /** @return array<string, string> */
+    private static function toldBy(NoticeTopic $topic): array
+    {
+        /** @var array<string, string> $told */
+        $told = Cache::get(self::cacheKey($topic), []);
+
+        return $told;
+    }
+
+    private static function cacheKey(NoticeTopic $topic): string
+    {
+        return "notices.{$topic->value}";
     }
 }

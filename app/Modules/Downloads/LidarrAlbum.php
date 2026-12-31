@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 /**
  * Un album com'è adesso in Lidarr, o nel suo catalogo se non è ancora in libreria.
  *
- * @phpstan-type Artist array{foreignArtistId?: string, artistName?: string}
+ * @phpstan-type Artist array{id?: int, foreignArtistId?: string, artistName?: string, path?: string}
  * @phpstan-type Answer array{id?: int, foreignAlbumId: string, title: string, monitored?: bool, releaseDate?: string, lastSearchTime?: string, releases?: list<mixed>, statistics?: array{trackFileCount?: int, totalTrackCount?: int}|null, artist?: Artist}
  */
 final readonly class LidarrAlbum
@@ -21,7 +21,14 @@ final readonly class LidarrAlbum
         public string $title,
         public string $artist,
         public string $artistCode,
+        /** Il numero dell'artista in Lidarr, e la sua cartella: ci stanno dentro tutti i suoi file. */
+        public int $artistId,
+        public string $artistFolder,
         public bool $isMonitored,
+        /** Quanti brani ha. */
+        public int $tracks,
+        /** In libreria ce n'è almeno uno. */
+        public bool $hasFiles,
         /** In libreria c'è tutto. */
         public bool $isWhole,
         /** «2027-01-15»: una data incompleta arriva già con il suo primo giorno (S-DOW-10). */
@@ -39,6 +46,7 @@ final readonly class LidarrAlbum
     {
         $artist ??= $answer['artist'] ?? [];
         $tracks = $answer['statistics']['totalTrackCount'] ?? 0;
+        $files = $answer['statistics']['trackFileCount'] ?? 0;
 
         return new self(
             $answer['id'] ?? 0,
@@ -46,12 +54,22 @@ final readonly class LidarrAlbum
             $answer['title'],
             $artist['artistName'] ?? '',
             $artist['foreignArtistId'] ?? '',
+            $artist['id'] ?? 0,
+            $artist['path'] ?? '',
             $answer['monitored'] ?? false,
-            $tracks > 0 && ($answer['statistics']['trackFileCount'] ?? 0) >= $tracks,
+            $tracks,
+            $files > 0,
+            $tracks > 0 && $files >= $tracks,
             isset($answer['releaseDate']) ? CarbonImmutable::parse($answer['releaseDate'])->toDateString() : null,
             // Nel database l'ora si salva senza frazioni: con quelle, la stessa ricerca sembrerebbe nuova.
             isset($answer['lastSearchTime']) ? CarbonImmutable::parse($answer['lastSearchTime'])->startOfSecond() : null,
             ($answer['releases'] ?? []) !== [],
         );
+    }
+
+    /** È già uscito, e in libreria non ce n'è niente (S-PLA-19). Senza una data non si sa se è uscito. */
+    public function isMissing(CarbonImmutable $now): bool
+    {
+        return ! $this->hasFiles && $this->releasedOn !== null && $this->releasedOn <= $now->toDateString();
     }
 }
