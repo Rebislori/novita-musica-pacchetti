@@ -16,6 +16,9 @@ final readonly class PlexTrack
     /** Il cuore di Symfonium, sulla scala di Plex: cinque stelle. */
     public const int HEART = 10;
 
+    /** La sua faccina triste: una stella (S-PLA-24). */
+    public const int SAD_FACE = 2;
+
     /** @param list<string> $files più di uno se in Plex il brano ha due versioni */
     private function __construct(
         public int $id,
@@ -52,8 +55,20 @@ final readonly class PlexTrack
     /** @param Item $item un brano, un album o un artista */
     public static function hasHeart(array $item): bool
     {
+        return self::isRated($item, self::HEART);
+    }
+
+    /** @param Item $item */
+    public static function hasSadFace(array $item): bool
+    {
+        return self::isRated($item, self::SAD_FACE);
+    }
+
+    /** @param Item $item */
+    private static function isRated(array $item, int $stars): bool
+    {
         // Plex scrive «10» o «10.0», a seconda di chi ha messo le stelle.
-        return (float) ($item['userRating'] ?? 0) === (float) self::HEART;
+        return (float) ($item['userRating'] ?? 0) === (float) $stars;
     }
 
     /** È nella stessa cartella di quel file di Lidarr: se il suo numero ora è di un'altra musica, no (S-PLA-16). */

@@ -24,7 +24,14 @@ final readonly class Discography
      */
     public static function want(array $missing): void
     {
+        $deleted = DeletedAlbum::query()->whereIn('catalog_code', array_column($missing, 'code'))->pluck('catalog_code');
+
         foreach ($missing as $album) {
+            // Uno che il proprietario ha fatto cancellare non torna (S-PLA-29).
+            if ($deleted->contains($album->code)) {
+                continue;
+            }
+
             DiscographyAlbum::query()->firstOrCreate(['catalog_code' => $album->code], ['lidarr_id' => $album->id, 'title' => $album->title]);
         }
     }

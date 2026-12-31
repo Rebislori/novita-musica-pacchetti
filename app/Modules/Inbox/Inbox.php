@@ -21,10 +21,7 @@ final class Inbox
     public function receive(IncomingReview $review, CarbonImmutable $now): Album
     {
         return DB::transaction(function () use ($review, $now): Album {
-            $album = Album::query()->firstOrCreate(
-                ['artist_key' => Album::key($review->artist), 'title_key' => Album::key($review->title)],
-                ['artist' => $review->artist, 'title' => $review->title],
-            );
+            $album = Album::of($review->artist, $review->title);
             $album->addReview($review, $now);
 
             return $album;
@@ -48,6 +45,19 @@ final class Inbox
         $album->note_on = $noteOn;
         $album->searches = $searches;
         $album->save();
+    }
+
+    /**
+     * Un disco cancellato dalla libreria: sparisce da «Scelti» qualunque stato abbia, e in «Da scegliere» non torna, nemmeno
+     * se un sito lo recensisce solo dopo (S-PLA-29).
+     *
+     * @param  list<int>  $chosen  gli album della lista che erano quel disco
+     */
+    public function discard(string $artist, string $title, array $chosen): void
+    {
+        $named = Album::of($artist, $title);
+        $named->dismiss();
+        Album::query()->whereKey([$named->id, ...$chosen])->whereNotNull('chosen_at')->update(['is_removed' => true]);
     }
 
     /**

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Override;
 
 /**
@@ -17,13 +18,14 @@ use Override;
  *
  * @property-read Collection<int, LibraryTrack> $tracks
  * @property-read Collection<int, Placement> $placements
+ * @property-read Deletion|null $deletion
  */
 final class LibraryAlbum extends Model
 {
     /** Il codice che MusicBrainz dà ad «artisti vari»: una raccolta non ha un artista (S-PLA-18). */
     public const string VARIOUS_ARTISTS = '89ad4ac3-39f7-470e-963a-56509c546377';
 
-    protected $attributes = ['arrived_at' => null, 'leaves_on' => null, 'downloaded_at' => null, 'waiting_since' => null];
+    protected $attributes = ['arrived_at' => null, 'leaves_on' => null, 'downloaded_at' => null, 'waiting_since' => null, 'gestures_spent_at' => null];
 
     protected $fillable = ['catalog_code', 'lidarr_id', 'artist_code', 'artist', 'title', 'released_on'];
 
@@ -60,6 +62,18 @@ final class LibraryAlbum extends Model
         return $this->hasMany(Placement::class);
     }
 
+    /** @return HasOne<Deletion, $this> se una faccina triste lo ha portato in «Da cancellare» */
+    public function deletion(): HasOne
+    {
+        return $this->hasOne(Deletion::class);
+    }
+
+    /** @return Builder<self> tutti tranne quelli che Lidarr sta cancellando: se i loro file spariscono è perché si è chiesto (S-PLA-29) */
+    public static function kept(): Builder
+    {
+        return self::query()->whereDoesntHave('deletion', fn (Builder $deletion) => $deletion->whereNotNull('started_at'));
+    }
+
     /** I suoi brani escono da «Novità» dopo un mese dal giorno in cui è arrivato, contato come nella lista (S-PLA-04, S-LIS-07). */
     public function arrive(CarbonImmutable $at, CarbonImmutable $now): void
     {
@@ -84,7 +98,7 @@ final class LibraryAlbum extends Model
     {
         return [
             'lidarr_id' => 'integer', 'arrived_at' => 'immutable_datetime', 'downloaded_at' => 'immutable_datetime',
-            'waiting_since' => 'immutable_datetime',
+            'waiting_since' => 'immutable_datetime', 'gestures_spent_at' => 'immutable_datetime',
         ];
     }
 }

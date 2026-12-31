@@ -39,18 +39,19 @@ final readonly class Arrivals
         }
 
         $album = LibraryAlbum::of($seen);
+        $isFirstTime = $album->downloaded_at === null;
         // Si conta una volta sola: con un'edizione che ha più brani il conto darebbe il giorno di quella (S-PLA-09).
-        $arrivedAt = $album->downloaded_at === null ? $this->lidarr->arrivalOf($seen) : null;
+        $arrivedAt = $isFirstTime ? $this->lidarr->arrivalOf($seen) : null;
 
         if ($arrivedAt !== null) {
             $album->arrive($arrivedAt, $now);
         }
 
         $album->downloaded_at = $downloadedAt->utc();
-        DB::transaction(fn () => $this->place($album, $now));
+        DB::transaction(fn () => $this->place($album, $isFirstTime, $now));
     }
 
-    private function place(LibraryAlbum $album, CarbonImmutable $now): void
+    private function place(LibraryAlbum $album, bool $isFirstTime, CarbonImmutable $now): void
     {
         $album->save();
 
@@ -58,7 +59,8 @@ final readonly class Arrivals
             Playlist::of(PlaylistKind::Samples)->admit($album);
         }
 
-        if (JudgedArtist::isToJudge($album->artist_code)) {
+        // Con dei file migliori non ci entra uno che ne era rimasto fuori, perché stava in «Da cancellare» (S-PLA-27).
+        if ($isFirstTime && JudgedArtist::isToJudge($album->artist_code)) {
             Playlist::of(PlaylistKind::ArtistsToJudge)->admit($album);
         }
 

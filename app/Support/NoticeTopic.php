@@ -9,4 +9,5 @@ enum NoticeTopic: string
 {
     case Playlists = 'playlists';
     case Discography = 'discography';
+    case Deletions = 'deletions';
 }

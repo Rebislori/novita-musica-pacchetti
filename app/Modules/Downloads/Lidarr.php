@@ -26,6 +26,9 @@ final readonly class Lidarr
     /** Per sapere solo se il catalogo va: si chiede dopo che ha già fatto aspettare, e un giro deve stare in un minuto. */
     private const int CATALOG_CHECK_SECONDS = 10;
 
+    /** Per cancellare i file di un disco: se il cestino è su un altro disco deve copiarli. */
+    private const int DELETION_SECONDS = 300;
+
     /** Come si presenta, qualunque nome gli sia stato dato: con la stessa API ci sono anche altri programmi. */
     private const string APP_NAME = 'Lidarr';
 
@@ -123,7 +126,7 @@ final readonly class Lidarr
             return $seen;
         }
 
-        $this->wanted($this->send('PUT', 'album/monitor', ['json' => ['albumIds' => [$id], 'monitored' => true]]));
+        $this->monitor($id, true);
 
         return $this->album($id);
     }
@@ -233,14 +236,48 @@ final readonly class Lidarr
     {
         $album = $this->find($id, $code);
 
-        if ($album === null) {
-            return [];
-        }
+        return $album === null ? [] : array_values($this->filesByNumber($album));
+    }
 
-        /** @var list<array{path: string}> $files */
+    /** @return array<int, string> gli stessi, ognuno con il suo numero */
+    public function filesByNumber(LidarrAlbum $album): array
+    {
+        /** @var list<array{id: int, path: string}> $files */
         $files = $this->data('trackfile', ['albumId' => (string) $album->id])->json();
 
-        return array_map(fn (array $file): string => Str::after($file['path'], dirname($album->artistFolder).'/'), $files);
+        return array_map(fn (string $path): string => Str::after($path, dirname($album->artistFolder).'/'), array_column($files, 'path', 'id'));
+    }
+
+    /** Da qui non lo cerca più: l'artista e gli altri suoi dischi restano com'erano (S-PLA-29). */
+    public function unfollow(int $id): void
+    {
+        $this->monitor($id, false);
+    }
+
+    /**
+     * Sposta nel cestino questi file, e solo questi. Può fermarsi a metà: chi resta lo dice filesByNumber() (S-PLA-29).
+     *
+     * @param  list<int>  $files
+     */
+    public function deleteFiles(array $files): void
+    {
+        $this->wanted($this->send('DELETE', 'trackfile/bulk', ['json' => ['trackFileIds' => $files], 'timeout' => self::DELETION_SECONDS]));
+    }
+
+    /** Com'è il suo cestino adesso: solo a guardarlo, non lo si cambia mai (S-PLA-30). */
+    public function recycleBin(): RecycleBin
+    {
+        /** @var array{recycleBin?: string|null, recycleBinCleanupDays?: int} $settings */
+        $settings = $this->data('config/mediamanagement')->json();
+        /** @var list<array{path: string}> $folders */
+        $folders = $this->data('rootfolder')->json();
+
+        return new RecycleBin($settings['recycleBin'] ?? '', $settings['recycleBinCleanupDays'] ?? 0, array_column($folders, 'path'));
+    }
+
+    private function monitor(int $id, bool $isMonitored): void
+    {
+        $this->wanted($this->send('PUT', 'album/monitor', ['json' => ['albumIds' => [$id], 'monitored' => $isMonitored]]));
     }
 
     /** @param array<string, string> $query */

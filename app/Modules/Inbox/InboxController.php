@@ -103,10 +103,11 @@ final class InboxController
         return view('parts.chosen_row', ['album' => new ChosenRow($album)]);
     }
 
-    /** @return array{notices: list<string>, hasFakeData: bool, version: string} ciò che si legge in tutte e due le parti (layouts/inbox) */
+    /** @return array{announcement: Announcement|null, notices: list<string>, hasFakeData: bool, version: string} ciò che si legge in tutte e due le parti (layouts/inbox) */
     private function frame(CarbonImmutable $now): array
     {
         return [
+            'announcement' => Announcement::current(),
             'notices' => Notices::current($now, (float) disk_free_space(storage_path())),
             'hasFakeData' => Installation::hasFakeData(),
             'version' => Version::label(),

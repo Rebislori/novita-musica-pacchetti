@@ -33,6 +33,12 @@ final class Album extends Model
 
     protected $fillable = ['artist', 'title', 'artist_key', 'title_key'];
 
+    /** Quello con quel nome, scritto così o in un altro modo; se non c'è, nasce (S-LIS-03). */
+    public static function of(string $artist, string $title): self
+    {
+        return self::query()->firstOrCreate(['artist_key' => self::key($artist), 'title_key' => self::key($title)], ['artist' => $artist, 'title' => $title]);
+    }
+
     /** @return Collection<int, self> gli album di «Da scegliere», nel loro ordine (S-LIS-06) */
     public static function toChoose(CarbonImmutable $now): Collection
     {

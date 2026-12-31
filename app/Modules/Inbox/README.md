@@ -4,7 +4,7 @@ Le due pagine del programma: «Da scegliere», con gli album trovati nei siti, e
 
 ## Confini
 
-- Non legge i siti e non parla con Lidarr. Gli altri moduli entrano solo da `Inbox`: `receive()` per una recensione, `recordStatus()` per lo stato di un album scelto e la nota da leggere sotto, `recordReading()` per com'è andata una lettura.
+- Non legge i siti e non parla con Lidarr. Gli altri moduli entrano solo da `Inbox`: `receive()` per una recensione, `recordStatus()` per lo stato di un album scelto e la nota da leggere sotto, `recordReading()` per com'è andata una lettura, `discard()` per un disco cancellato dalla libreria: esce da «Scelti» e non si propone in «Da scegliere», nemmeno se un sito lo recensisce dopo (S-PLA-29).
 - Le ore si passano sempre da `LocalClock::now()`: i giorni della lista sono quelli italiani.
 
 ## Dove sta cosa
@@ -16,6 +16,7 @@ Le due pagine del programma: «Da scegliere», con gli album trovati nei siti, e
 | `StatusNote` | cosa si legge sotto un album di «Scelti» |
 | `Reading` | l'ultima lettura di ogni sito, di Lidarr e di MusicBrainz, e quando avvisare |
 | `ChosenNotice` | gli avvisi in cima a «Scelti»: se Lidarr non si legge, solo quello |
+| `Announcement` | l'avviso con i dischi che stanno per cancellarsi, in cima alle due pagine: cosa dire lo decide Playlist (S-PLA-33) |
 | `IncomingReview` | una recensione prima di entrare: rifiuta quelle incomplete |
 | `ToChooseCard`, `ChosenRow`, `DatedText` | un album, e una frase con la sua data, con i valori già pronti per la pagina |
 | `InboxController` | le due pagine e i gesti |

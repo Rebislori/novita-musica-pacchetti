@@ -11,6 +11,13 @@
         <a href="{{ route('chosen') }}" @if ($part === 'chosen') aria-current="page" @endif>{{ __('inbox.chosen') }}</a>
     </nav>
     <div class="corpo">
+        @if ($announcement !== null)
+            <p class="avviso quieto"><b>{{ $announcement->title }}</b>
+                @foreach ($announcement->lines as $line)
+                    @include('parts.dated_text', ['text' => $line])<br>
+                @endforeach
+                {{ $announcement->help }}</p>
+        @endif
         @foreach ($notices as $notice)
             <p class="avviso" role="alert">{{ $notice }}</p>
         @endforeach

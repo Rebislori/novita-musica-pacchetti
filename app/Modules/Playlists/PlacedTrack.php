@@ -46,6 +46,15 @@ final class PlacedTrack extends Model
         return $this->is_wanted ? $this->track->plex_id : null;
     }
 
+    /** Il file è stato cancellato: in Plex non ha più un numero, e non va cercato (S-PLA-29). */
+    public function loseFile(): void
+    {
+        $this->track->plex_id = null;
+        $this->track->save();
+        $this->placed_as = null;
+        $this->save();
+    }
+
     /** @return array<string, string> */
     #[Override]
     protected function casts(): array

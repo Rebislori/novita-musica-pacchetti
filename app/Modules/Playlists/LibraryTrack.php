@@ -19,7 +19,7 @@ final class LibraryTrack extends Model
     /** I più corti di solito sono introduzioni (S-PLA-03). */
     private const int SHORT_MILLISECONDS = 120_000;
 
-    protected $attributes = ['plex_id' => null];
+    protected $attributes = ['plex_id' => null, 'sad_as' => null];
 
     /** @return BelongsTo<LibraryAlbum, $this> */
     public function album(): BelongsTo
@@ -58,7 +58,7 @@ final class LibraryTrack extends Model
     {
         return [
             'disc' => 'integer', 'number' => 'integer', 'milliseconds' => 'integer', 'plex_id' => 'integer',
-            'plex_album_id' => 'integer', 'plex_artist_id' => 'integer',
+            'plex_album_id' => 'integer', 'plex_artist_id' => 'integer', 'sad_as' => 'integer',
         ];
     }
 }

@@ -21,6 +21,8 @@ final class Notices
 
     private const string LAST_RUN = 'jobs.last_run';
 
+    private const string ANNOUNCEMENT = 'notices.announcement';
+
     /** Lo chiama il giro dei lavori pianificati, ogni minuto (routes/console.php). */
     public static function recordJobsRun(): void
     {
@@ -35,6 +37,25 @@ final class Notices
     public static function tell(NoticeTopic $topic, array $notices): void
     {
         Cache::forever(self::cacheKey($topic), array_map(fn (CarbonImmutable $from): string => $from->toIso8601String(), $notices));
+    }
+
+    /**
+     * L'unico avviso che non dice di un guasto, ma di ciò che sta per succedere (S-PLA-33). Senza righe non c'è.
+     *
+     * @param  list<array{string, string|null}>  $lines  ognuna con «:date» dove va il suo giorno, se si sa
+     */
+    public static function announce(string $title, array $lines, string $help): void
+    {
+        $lines === [] ? Cache::forget(self::ANNOUNCEMENT) : Cache::forever(self::ANNOUNCEMENT, ['title' => $title, 'lines' => $lines, 'help' => $help]);
+    }
+
+    /** @return array{title: string, lines: list<array{string, string|null}>, help: string}|null */
+    public static function announcement(): ?array
+    {
+        /** @var array{title: string, lines: list<array{string, string|null}>, help: string}|null $told */
+        $told = Cache::get(self::ANNOUNCEMENT);
+
+        return $told;
     }
 
     /** @return list<string> */

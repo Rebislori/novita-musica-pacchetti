@@ -49,9 +49,8 @@ final readonly class Promoter
     private function takeAlbumsOfHeartedTracks(): void
     {
         $playlist = Playlist::of(PlaylistKind::HeartedAlbums);
-        $albums = $this->hearts->albumsWithTracks()->whereNotIn('id', $playlist->placements()->select('library_album_id'));
 
-        foreach ($albums->with('tracks')->orderBy('id')->get() as $album) {
+        foreach ($this->hearts->albumsWithTracks() as $album) {
             $playlist->admit($album)->addAlbum($album);
         }
     }

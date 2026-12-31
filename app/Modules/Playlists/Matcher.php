@@ -17,7 +17,7 @@ final readonly class Matcher
     /** @return bool falso se di tutti gli album delle playlist, insieme, non si trova più niente: è la musica che manca, non sono loro */
     public function match(CarbonImmutable $now): bool
     {
-        $waiting = LibraryAlbum::query()->whereNotNull('waiting_since')->with('tracks', 'placements.playlist', 'placements.placedTracks')->get();
+        $waiting = LibraryAlbum::kept()->whereNotNull('waiting_since')->with('tracks', 'placements.playlist', 'placements.placedTracks')->get();
 
         if ($waiting->isEmpty()) {
             return true;
@@ -39,8 +39,9 @@ final readonly class Matcher
 
         foreach ($waiting as $album) {
             if ($inLidarr[$album->id] === [] && $found[$album->id] === []) {
-                // Non c'è più da nessuna parte: esce, e se torna ricomincia da capo.
-                if ($isLibraryThere) {
+                // Non c'è più da nessuna parte: esce, e se torna ricomincia da capo. Ma non prima dei brani che il programma sta
+                // togliendo da una playlist: a dimenticarli adesso resterebbero lì per sempre.
+                if ($isLibraryThere && ! $this->isLeaving($album)) {
                     $album->delete();
                 }
             } elseif ($this->isEnough($album, $found[$album->id], count($files[$album->id]), $now)) {
@@ -49,6 +50,12 @@ final readonly class Matcher
         }
 
         return $isLibraryThere;
+    }
+
+    private function isLeaving(LibraryAlbum $album): bool
+    {
+        return $album->placements->flatMap(fn (Placement $placement): Collection => $placement->placedTracks)
+            ->contains(fn (PlacedTrack $placed): bool => ! $placed->is_wanted && $placed->placed_as !== null);
     }
 
     /** @param Collection<int, LibraryAlbum> $unseen */
@@ -88,6 +95,7 @@ final readonly class Matcher
 
         $album->waiting_since = null;
         $album->save();
+        Deletion::restart($album);
         $this->place($album->load('tracks'));
     }
 
@@ -96,7 +104,7 @@ final readonly class Matcher
         foreach ($album->placements as $placement) {
             match ($placement->playlist->kind) {
                 PlaylistKind::Samples => $this->sample($album, $placement),
-                PlaylistKind::HeartedAlbums => $placement->addAlbum($album),
+                PlaylistKind::HeartedAlbums, PlaylistKind::AlbumsToDelete => $placement->addAlbum($album),
                 // Mentre Plex lo cercava, sull'artista il proprietario può aver già deciso (S-PLA-21, S-PLA-22).
                 PlaylistKind::ArtistsToJudge => JudgedArtist::isToJudge($album->artist_code) ? $placement->addAlbum($album) : null,
             };
@@ -107,7 +115,7 @@ final readonly class Matcher
     private function sample(LibraryAlbum $album, Placement $placement): void
     {
         if ($placement->placedTracks->isEmpty()) {
-            $placement->add(Samples::choose($album, $album->tracksInPlex()->whereNotIn('plex_id', $this->hearts->tracks)));
+            $placement->add(Samples::choose($album, $album->tracksInPlex()->whereNotIn('plex_id', $this->hearts->tracks())));
         }
     }
 }

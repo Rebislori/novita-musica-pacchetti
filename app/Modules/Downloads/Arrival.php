@@ -18,7 +18,8 @@ final class Arrival
 
     /**
      * Si rifà il conto dei file dall'inizio: se ne toglie uno che non aveva scaricato lui, l'album c'era già; lo stesso
-     * se tutti insieme non li ha mai scaricati.
+     * se tutti insieme non li ha mai scaricati. Quando un album è stato cancellato apposta si ricomincia: se torna, è nuovo
+     * (S-PLA-29).
      *
      * @param  list<Event>  $events  tutta la storia dell'album
      * @param  int  $tracks  quanti brani ha
@@ -27,7 +28,7 @@ final class Arrival
     {
         $events = array_filter($events, fn (array $event): bool => isset(self::ORDER[$event['eventType']]));
         usort($events, fn (array $one, array $other): int => [$one['date'], self::ORDER[$one['eventType']]] <=> [$other['date'], self::ORDER[$other['eventType']]]);
-        $files = 0;
+        [$files, $arrivedAt, $wasThere] = [0, null, false];
 
         foreach ($events as $event) {
             $files += match ($event['eventType']) {
@@ -36,15 +37,15 @@ final class Arrival
                 default => 0,
             };
 
-            if ($files < 0) {
-                return null;
-            }
-
-            if ($event['eventType'] === History::DOWNLOAD_IMPORTED && $files >= $tracks) {
-                return CarbonImmutable::parse($event['date']);
+            if ($files <= 0 && ($event['data']['reason'] ?? '') === History::DELETED_ON_REQUEST) {
+                [$files, $arrivedAt, $wasThere] = [0, null, false];
+            } elseif ($files < 0) {
+                $wasThere = true;
+            } elseif ($event['eventType'] === History::DOWNLOAD_IMPORTED && $files >= $tracks && ! $wasThere) {
+                $arrivedAt ??= CarbonImmutable::parse($event['date']);
             }
         }
 
-        return null;
+        return $arrivedAt;
     }
 }

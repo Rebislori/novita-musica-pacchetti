@@ -35,6 +35,18 @@ final readonly class Finder
     }
 
     /**
+     * Tutti i brani di Plex che usano questi file, in ogni libreria e con i numeri che hanno adesso: anche le copie che
+     * per le playlist non si seguono (S-PLA-28).
+     *
+     * @param  list<string>  $files
+     * @return list<PlexTrack>
+     */
+    public function copies(LibraryAlbum $album, array $files): array
+    {
+        return array_merge(...array_values(array_map(array_values(...), $this->among($this->tracksBy($album->newCollection([$album])), $files))));
+    }
+
+    /**
      * @param  Collection<int, LibraryAlbum>  $albums  tutti dello stesso artista
      * @return Generator<PlexTrack>
      */

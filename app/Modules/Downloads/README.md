@@ -30,11 +30,16 @@ Ogni minuto, da `routes/console.php`, prima la lettura (ogni cinque) e poi le co
 | `CatalogUnavailable` | MusicBrainz o il catalogo di Lidarr non risponde: si fermano le consegne |
 | `AlbumRefused` | Lidarr non vuole un album: si passa agli altri |
 | `EntryUnavailable` | Lidarr dà errore cercando un album nel catalogo: se per il resto il catalogo risponde è un rifiuto (`Lidarr::isCatalogUp()`), se no si fermano le consegne |
+| `Discography`, `DiscographyAlbum` | i dischi che mancano a un artista, da far scaricare senza che siano stati scelti |
+| `RecycleBin` | il cestino di Lidarr: se va bene per cancellare (S-PLA-30) |
+| `DeletedAlbum` | i dischi che ha fatto cancellare Playlist: non si riscaricano per completare un artista (S-PLA-29) |
+| `Arrival` | quando un album è arrivato, dalla sua storia |
 | `Connection`, `ConnectCommand` | indirizzo, chiave e contatto, nel file `storage/app/lidarr.json`; le tre domande di `novita-musica lidarr` |
 
 ## Da sapere
 
 - **Come risponde Lidarr**, chiamata per chiamata: `docs/come-risponde-lidarr.md`.
+- **Cancellare lo decide Playlist** (`Eraser`): qui ci sono solo le richieste, `Lidarr::unfollow()` e `deleteFiles()`. Un disco cancellato apposta fa ripartire il conto di `Arrival`: se torna, è nuovo.
 - **Il collegamento è in un file e non nel database**: `indietro` rimette il database di prima, e con lui una chiave vecchia.
 - **Chi crea una `Connection` ne fa coprire indirizzo e chiave nel log**, da lì in poi: vale anche per la chiave sbagliata che si sta provando.
 - **Un rinvio non si segue**: la chiave finirebbe a un altro indirizzo. Con una «URL Base» in Lidarr, l'indirizzo si scrive intero, `/lidarr` compreso.

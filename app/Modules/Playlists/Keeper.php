@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 /** Tiene insieme le playlist di Plex e ciò che il programma ne sa: prima guarda cosa è cambiato lì, poi scrive (S-PLA-16). */
 final class Keeper
 {
-    /** Prima si aggiunge al gradino dopo, poi si toglie da quello prima (S-PLA-17, S-PLA-21). */
-    private const array WRITING_ORDER = [PlaylistKind::ArtistsToJudge, PlaylistKind::HeartedAlbums, PlaylistKind::Samples];
+    /** Prima si aggiunge a «Da cancellare» e al gradino dopo, poi si toglie da quello prima (S-PLA-17, S-PLA-21, S-PLA-24). */
+    private const array WRITING_ORDER = [PlaylistKind::AlbumsToDelete, PlaylistKind::ArtistsToJudge, PlaylistKind::HeartedAlbums, PlaylistKind::Samples];
 
     /** @var list<int> i brani spariti di cui non si sa ancora se li ha tolti il proprietario */
     private array $doubts = [];
@@ -23,6 +23,8 @@ final class Keeper
     /** Ciò che il proprietario ha tolto non torna; ciò che è sparito da sé si rimette (S-PLA-08, S-PLA-16). */
     public function observe(CarbonImmutable $now): void
     {
+        // Una playlist appena nata, anche con un aggiornamento, è di questo Plex: solo un nome diverso vuol dire che è cambiato.
+        Playlist::query()->where('server', '')->update(['server' => $this->server]);
         $playlists = array_map(Playlist::of(...), self::WRITING_ORDER);
 
         if (array_any($playlists, fn (Playlist $playlist): bool => $playlist->server !== $this->server)) {
@@ -31,7 +33,7 @@ final class Keeper
             return;
         }
 
-        $placed = LibraryAlbum::query()->whereHas('placements.placedTracks', fn (Builder $track) => $track->whereNotNull('placed_as'))->count();
+        $placed = LibraryAlbum::kept()->whereHas('placements.placedTracks', fn (Builder $track) => $track->whereNotNull('placed_as'))->count();
         $lost = [];
 
         foreach ($playlists as $playlist) {
@@ -64,6 +66,20 @@ final class Keeper
             }
 
             $this->writeOne(Playlist::of($kind), $now);
+
+            if ($kind === PlaylistKind::AlbumsToDelete) {
+                $this->letGoOfCondemned();
+                $this->forgetDeleted();
+            }
+        }
+    }
+
+    /** Appena Lidarr ha cancellato dei dischi: escono da «Da cancellare», e il programma li dimentica (S-PLA-29). */
+    public function removeDeleted(CarbonImmutable $now): void
+    {
+        if (Deletion::query()->whereNotNull('deleted_at')->exists()) {
+            $this->writeOne(Playlist::of(PlaylistKind::AlbumsToDelete), $now);
+            $this->forgetDeleted();
         }
     }
 
@@ -76,15 +92,10 @@ final class Keeper
     public function check(Collection $albums, CarbonImmutable $now): void
     {
         foreach ($albums as $album) {
-            $tracks = $album->tracksInPlex();
-            $inPlex = [];
+            $inPlex = $this->plex->tracksAround($album);
 
-            foreach ($tracks->unique('plex_album_id') as $track) {
-                $inPlex += $this->plex->tracksOfAlbum($track->plex_album_id);
-            }
-
-            if (! $tracks->every(fn (LibraryTrack $track): bool => $track->isAmong($inPlex))) {
-                $this->lookAgain(LibraryAlbum::query()->whereKey($album->id), $now);
+            if (! $album->tracksInPlex()->every(fn (LibraryTrack $track): bool => $track->isAmong($inPlex))) {
+                $this->lookAgainAt([$album->id], $now);
             }
         }
     }
@@ -97,6 +108,32 @@ final class Keeper
             ->update(['is_wanted' => false]);
     }
 
+    /** Un disco con la faccina triste esce dalle altre playlist, ma solo quando in «Da cancellare» c'è davvero (S-PLA-24). */
+    private function letGoOfCondemned(): void
+    {
+        $there = Placement::query()->whereRelation('playlist', 'kind', PlaylistKind::AlbumsToDelete)->whereHas('album.deletion')
+            ->whereHas('placedTracks', fn (Builder $track) => $track->whereNotNull('placed_as'));
+
+        PlacedTrack::query()->where('is_wanted', true)->whereRelation('placement.playlist', 'kind', '!=', PlaylistKind::AlbumsToDelete)
+            ->whereHas('placement', fn (Builder $placement) => $placement->whereIn('library_album_id', $there->select('library_album_id')))
+            ->update(['is_wanted' => false]);
+    }
+
+    /** Finché un suo brano è ancora nella playlist il disco non si dimentica: se no quel brano non lo toglierebbe più nessuno. */
+    private function forgetDeleted(): void
+    {
+        LibraryAlbum::query()->whereHas('deletion', fn (Builder $deletion) => $deletion->whereNotNull('deleted_at'))
+            ->whereDoesntHave('placements.placedTracks', fn (Builder $track) => $track->whereNotNull('placed_as'))->delete();
+    }
+
+    /** @param array<int> $albums i loro numeri: di solito nessuno */
+    private function lookAgainAt(array $albums, CarbonImmutable $now): void
+    {
+        if ($albums !== []) {
+            $this->lookAgain(LibraryAlbum::query()->whereKey($albums), $now);
+        }
+    }
+
     /**
      * I loro numeri in Plex possono non valere più: al prossimo confronto si ricercano dai file.
      *
@@ -104,7 +141,7 @@ final class Keeper
      */
     private function lookAgain(Builder $albums, CarbonImmutable $now): void
     {
-        $albums->has('placements')->whereNull('waiting_since')->update(['waiting_since' => $now->utc()]);
+        $albums->has('placements')->whereNull('waiting_since')->whereIn('id', LibraryAlbum::kept()->select('id'))->update(['waiting_since' => $now->utc()]);
     }
 
     /** Un altro Plex: lì le playlist si rifanno intere, senza ciò che il proprietario aveva tolto. */
@@ -122,14 +159,14 @@ final class Keeper
     private function compare(Playlist $playlist, int $plexId, CarbonImmutable $now): array
     {
         $places = $this->plex->playlist($plexId);
-        $placed = $playlist->placedTracks()->with('track.album')->whereNotNull('placed_as')->get();
+        $placed = $playlist->placedTracks()->with('track.album.deletion')->whereNotNull('placed_as')->get();
 
         if ($places === null) {
             // L'ha cancellata il proprietario, oppure Plex è tornato a una copia di prima che nascesse.
-            $lost = array_fill_keys($placed->map(fn (PlacedTrack $placed): int => $placed->track->library_album_id)->all(), true);
+            $lost = array_fill_keys($placed->whereNull('track.album.deletion.started_at')->map(fn (PlacedTrack $placed): int => $placed->track->library_album_id)->all(), true);
             DB::transaction(function () use ($playlist, $lost, $now): void {
                 $playlist->forget();
-                $this->lookAgain(LibraryAlbum::query()->whereKey(array_keys($lost)), $now);
+                $this->lookAgainAt(array_keys($lost), $now);
             });
 
             return $lost;
@@ -140,7 +177,15 @@ final class Keeper
 
         foreach ($missing->groupBy('track.plex_album_id') as $albumId => $ofAlbum) {
             $inPlex = $this->plex->tracksOfAlbum((int) $albumId);
-            $lost += DB::transaction(fn (): array => $this->explain($ofAlbum, $inPlex, $now));
+            $artist = $ofAlbum->first()?->track->plex_artist_id;
+
+            // Plex può aver dato all'album un altro numero, e ai brani no: prima di dire che uno è sparito da «Da cancellare»,
+            // invece che tolto, si guarda fra tutti quelli dell'artista (S-PLA-27).
+            if ($playlist->kind === PlaylistKind::AlbumsToDelete && $artist !== null) {
+                $inPlex += array_column(iterator_to_array($this->plex->tracksOf($artist), false), null, 'id');
+            }
+
+            $lost += DB::transaction(fn (): array => $this->explain($playlist->kind, $ofAlbum, $inPlex, $now));
         }
 
         return $lost;
@@ -151,34 +196,42 @@ final class Keeper
      * @param  array<int, PlexTrack>  $inPlex
      * @return array<int, true>
      */
-    private function explain(Collection $missing, array $inPlex, CarbonImmutable $now): array
+    private function explain(PlaylistKind $kind, Collection $missing, array $inPlex, CarbonImmutable $now): array
     {
         $lost = [];
 
         foreach ($missing as $placed) {
             $track = $placed->track;
             $isNumberThere = $placed->placed_as === $track->plex_id && isset($inPlex[$track->plex_id]);
+            $isItsFile = $track->isAmong($inPlex);
+
+            // Con lo stesso numero e lo stesso file lo ha tolto il proprietario. Da «Da cancellare» basta il numero: a cercare i
+            // file può cambiare, e il gesto si perderebbe. Nel dubbio il disco si tiene (S-PLA-27).
+            $isTakenOut = $isNumberThere && ($isItsFile || $kind === PlaylistKind::AlbumsToDelete);
+
+            // Lo ha cancellato Lidarr, perché glielo ha detto il programma: non è sparito da sé (S-PLA-29).
+            if ($track->album->deletion?->started_at !== null && ! $isItsFile && ! $isTakenOut) {
+                $placed->loseFile();
+
+                continue;
+            }
 
             // Lo stesso numero in un'altra cartella: Lidarr le ha cambiato nome, o ora è di un'altra musica. Lo si sa
             // quando si ritrovano i file: fino ad allora non si rimette, e l'album conta tra gli spariti una volta sola.
-            if ($isNumberThere && ! $track->isAmong($inPlex)) {
+            if ($isNumberThere && ! $isTakenOut) {
                 $this->doubts[] = $placed->id;
                 $lost += $track->album->waiting_since === null ? [$track->library_album_id => true] : [];
 
                 continue;
             }
 
-            if ($isNumberThere) {
-                $placed->is_wanted = false;
-            } else {
-                $lost[$track->library_album_id] = true;
-            }
-
+            $lost += $isTakenOut ? [] : [$track->library_album_id => true];
+            $placed->is_wanted = $placed->is_wanted && ! $isTakenOut;
             $placed->placed_as = null;
             $placed->save();
         }
 
-        $this->lookAgain(LibraryAlbum::query()->whereKey(array_keys($lost)), $now);
+        $this->lookAgainAt(array_keys($lost), $now);
 
         return $lost;
     }
@@ -220,7 +273,7 @@ final class Keeper
         }
 
         // Plex non li ha presi: il loro numero non è più quello.
-        $this->lookAgain(LibraryAlbum::query()->whereKey(array_diff_key($new, $places)), $now);
+        $this->lookAgainAt(array_diff_key($new, $places), $now);
     }
 
     /**

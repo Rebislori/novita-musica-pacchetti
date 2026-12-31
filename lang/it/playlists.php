@@ -7,6 +7,7 @@ return [
     'samples' => 'Novità',
     'hearted_albums' => 'Album col cuore',
     'artists_to_judge' => 'Artisti da decidere',
+    'albums_to_delete' => 'Da cancellare',
 
     // Dalla console, con «novita-musica plex» (S-PLA-11).
     'fake_data' => 'Qui i dati sono finti: Plex si collega solo nella definitiva.',
@@ -24,7 +25,11 @@ return [
     'log_unavailable' => 'Plex non si legge. :reason',
     'log_no_answer' => 'Non risponde.',
     'log_error_answer' => 'Risponde con l\'errore :status.',
+    'log_no_libraries' => 'Risponde, ma non vede nessuna libreria di musica.',
     'log_key_refused' => 'Non accetta la chiave.',
     'log_refused' => 'Plex rifiuta una scrittura (:request) con l\'errore :status.',
+    'log_stuck' => '«:title» di :artist non si cancella: :reason',
+    // Di ogni disco cancellato resta questa riga (S-PLA-30).
+    'log_deleted' => '«:title» di :artist cancellato il :day: i file sono nel cestino di Lidarr.',
     'log_no_lidarr' => 'Le playlist vanno avanti senza Lidarr. :reason',
 ];

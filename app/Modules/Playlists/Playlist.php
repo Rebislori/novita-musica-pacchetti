@@ -12,10 +12,14 @@ use Illuminate\Support\Collection as Items;
 use Illuminate\Support\Facades\DB;
 use Override;
 
-/** Una playlist del programma. In Plex la si riconosce dal numero, non dal nome (S-PLA-15). */
+/**
+ * Una playlist del programma. In Plex la si riconosce dal numero, non dal nome (S-PLA-15).
+ *
+ * @property PlaylistKind $kind
+ */
 final class Playlist extends Model
 {
-    protected $attributes = ['plex_id' => null, 'server' => ''];
+    protected $attributes = ['plex_id' => null, 'server' => '', 'checked_at' => null, 'restarted_at' => null];
 
     protected $fillable = ['kind'];
 
@@ -42,6 +46,14 @@ final class Playlist extends Model
         return $this->placements()->firstOrCreate(['library_album_id' => $album->id]);
     }
 
+    /** Ci entra intero e in fondo, anche se c'è già stato: solo dopo un gesto nuovo del proprietario (S-PLA-25, S-PLA-27). */
+    public function takeAgain(LibraryAlbum $album): void
+    {
+        // Con una riga nuova. I brani che in Plex ci sono ancora si riconoscono dal numero.
+        $this->placements()->where('library_album_id', $album->id)->delete();
+        $this->admit($album)->add($album->tracksInPlex());
+    }
+
     /** @return Collection<int, PlacedTrack> i brani che ci sono o ci devono essere, senza un ordine */
     public function currentTracks(): Collection
     {
@@ -64,7 +76,7 @@ final class Playlist extends Model
             $album = $placed->placement->album;
             $place = match ($this->kind) {
                 PlaylistKind::Samples => [-(int) $album->arrived_at?->getTimestamp(), -$album->id],
-                PlaylistKind::HeartedAlbums => [$placed->placement_id, 0],
+                PlaylistKind::HeartedAlbums, PlaylistKind::AlbumsToDelete => [$placed->placement_id, 0],
                 PlaylistKind::ArtistsToJudge => [$artists[$album->artist_code] ?? 0, $album->released_on ?? '9999', $album->id],
             };
 
@@ -114,6 +126,6 @@ final class Playlist extends Model
     #[Override]
     protected function casts(): array
     {
-        return ['kind' => PlaylistKind::class, 'plex_id' => 'integer'];
+        return ['kind' => PlaylistKind::class, 'plex_id' => 'integer', 'checked_at' => 'immutable_datetime', 'restarted_at' => 'immutable_datetime'];
     }
 }

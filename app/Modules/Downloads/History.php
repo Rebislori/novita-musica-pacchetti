@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 /**
  * Ciò che è successo in Lidarr da poco, album per album: dice com'è finito un download che non è più in coda (S-DOW-27).
  *
- * @phpstan-type Event array{albumId: int, eventType: string, date: string, data?: array{message?: string|null}}
+ * @phpstan-type Event array{albumId: int, eventType: string, date: string, data?: array{message?: string|null, reason?: string}}
  */
 final readonly class History
 {
@@ -26,6 +26,9 @@ final readonly class History
 
     /** Un file tolto dalla libreria, anche solo per metterne uno migliore. */
     public const string TRACK_DELETED = 'trackFileDeleted';
+
+    /** Il motivo di un file cancellato perché qualcuno lo ha chiesto: il proprietario, o il programma. */
+    public const string DELETED_ON_REQUEST = 'Manual';
 
     private const array IMPORTED = [self::TRACK_IMPORTED, self::DOWNLOAD_IMPORTED];
 

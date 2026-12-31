@@ -63,7 +63,7 @@ final class Plex
     /** @return Generator<PlexTrack> gli ultimi visti da Plex, dal più nuovo, una libreria dopo l'altra */
     public function recentTracks(CarbonImmutable $since): Generator
     {
-        foreach ($this->libraries() as $library) {
+        foreach ($this->musicLibraries() as $library) {
             $seen = 0;
 
             foreach ($this->items("library/sections/{$library}/all", ['type' => self::TRACKS, 'sort' => 'addedAt:desc']) as $item) {
@@ -106,10 +106,28 @@ final class Plex
         return $tracks;
     }
 
+    /** @return array<int, PlexTrack> i brani degli album di Plex in cui sta questo disco: di solito uno, ma può averlo diviso */
+    public function tracksAround(LibraryAlbum $album): array
+    {
+        $tracks = [];
+
+        foreach ($album->tracksInPlex()->unique('plex_album_id') as $track) {
+            $tracks += $this->tracksOfAlbum($track->plex_album_id);
+        }
+
+        return $tracks;
+    }
+
     /** @return array<int, int> i brani col cuore, e quando lo hanno avuto */
     public function heartedTracks(): array
     {
         return $this->search(self::TRACKS, ['track.userRating' => PlexTrack::HEART], PlexTrack::hasHeart(...));
+    }
+
+    /** @return array<int, int> i brani con la faccina triste, e quando l'hanno avuta */
+    public function sadTracks(): array
+    {
+        return $this->search(self::TRACKS, ['track.userRating' => PlexTrack::SAD_FACE], PlexTrack::hasSadFace(...));
     }
 
     /** @return array<int, int> */
@@ -195,6 +213,12 @@ final class Plex
         );
     }
 
+    /** @return list<string> le stesse. Se non ne vede nessuna è come se non rispondesse: senza, sembra che il proprietario abbia tolto cuori e faccine */
+    private function musicLibraries(): array
+    {
+        return $this->libraries() ?: throw new PlexUnavailable(PlexProblem::NoAnswer, __('playlists.log_no_libraries'));
+    }
+
     /**
      * @param  array<string, string|int>  $query
      * @param  callable(Item): bool  $isWanted
@@ -204,7 +228,7 @@ final class Plex
     {
         $found = [];
 
-        foreach ($this->libraries() as $library) {
+        foreach ($this->musicLibraries() as $library) {
             foreach ($this->items("library/sections/{$library}/all", ['type' => $type] + $query) as $item) {
                 if ($isWanted($item)) {
                     $found[(int) $item['ratingKey']] = $item['lastRatedAt'] ?? 0;

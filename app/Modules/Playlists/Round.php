@@ -44,14 +44,19 @@ final readonly class Round
     public function run(CarbonImmutable $now): void
     {
         Cache::forever(self::STARTED, $now->toIso8601String());
+        Absence::check($now);
+        $isPlexThere = true;
 
         try {
             Notices::tell(NoticeTopic::Playlists, $this->update($now));
             Cache::forget(self::SILENT_SINCE);
         } catch (PlexUnavailable $stop) {
+            $isPlexThere = false;
             Log::warning(__('playlists.log_unavailable', ['reason' => $stop->getMessage()]));
             Notices::tell(NoticeTopic::Playlists, [$this->explain($stop->problem) => $this->aDayAfter(self::SILENT_SINCE, $now)]);
         }
+
+        DeletionNotices::tell($now, $isPlexThere);
     }
 
     /** @return array<string, CarbonImmutable> gli avvisi da dare, e da quando */
@@ -60,36 +65,64 @@ final readonly class Round
         $plex = new Plex($this->connection);
         $keeper = new Keeper($plex, $this->connection->server);
         $keeper->observe($now);
-        $hearts = Hearts::in($plex, $this->connection->since);
-        $keeper->check($hearts->albumsAboutToMove($now), $now);
+        $faces = SadFaces::in($plex);
+        $hearts = Hearts::in($plex, $this->connection->since, $faces);
+        $verdicts = new Verdicts($plex, $hearts, $faces);
+        $keeper->check($hearts->albumsAboutToMove($now)->merge($verdicts->albumsToCondemn()), $now);
+        // Prima degli artisti: il cuore a un album che poi ha avuto una faccina triste non deve far scaricare niente (S-PLA-25).
+        $verdicts->apply($now);
+        $isLibraryThere = true;
         // Senza Lidarr non si sa cosa è arrivato; i cuori e le uscite vanno avanti lo stesso.
-        $isLibraryThere = $this->withLidarr(function (Lidarr $lidarr) use ($plex, $keeper, $hearts, $now): bool {
-            new Arrivals($lidarr)->read($now);
-            $matcher = new Matcher($lidarr, new Finder($plex), $hearts);
-            $isLibraryThere = $matcher->match($now);
-            $keeper->settleDoubts();
-
-            // Un artista che entra porta con sé altri album da cercare in Plex.
-            return new Artists($lidarr, $hearts)->judge($now) ? $matcher->match($now) : $isLibraryThere;
+        $isLidarrThere = $this->withLidarr(function (Lidarr $lidarr) use ($plex, $keeper, $hearts, $now, &$isLibraryThere): void {
+            $isLibraryThere = $this->readLibrary($lidarr, $plex, $keeper, $hearts, $now);
         });
         new Promoter($hearts)->promote($now);
         $keeper->write($now);
+        Deletion::countDays($now);
+        $isLidarrThere = $isLidarrThere && $this->withLidarr(fn (Lidarr $lidarr) => new Eraser($lidarr, $plex, $this->connection)->run($now));
+
+        if (! $isLidarrThere) {
+            Deletion::stickDue($now);
+        }
+
+        $keeper->removeDeleted($now);
 
         return $this->tellRefusals($plex, $now) + ($isLibraryThere ? $this->tellWaiting($now) : [__('notices.library_gone') => $now]);
     }
 
-    /** @param Closure(Lidarr): bool $read */
-    private function withLidarr(Closure $read): bool
+    /** @return bool falso se la musica delle playlist è sparita tutta insieme */
+    private function readLibrary(Lidarr $lidarr, Plex $plex, Keeper $keeper, Hearts $hearts, CarbonImmutable $now): bool
+    {
+        new Arrivals($lidarr)->read($now);
+        $matcher = new Matcher($lidarr, new Finder($plex), $hearts);
+        $isLibraryThere = $matcher->match($now);
+        $keeper->settleDoubts();
+
+        // Un artista che entra porta con sé altri album da cercare in Plex.
+        return new Artists($lidarr, $hearts)->judge($now) ? $matcher->match($now) : $isLibraryThere;
+    }
+
+    /**
+     * @param  Closure(Lidarr): void  $use
+     * @return bool falso se non è collegato, o non risponde
+     */
+    private function withLidarr(Closure $use): bool
     {
         $connection = Connection::saved();
 
+        if ($connection === null) {
+            return false;
+        }
+
         try {
-            return $connection === null || $read(new Lidarr($connection));
+            $use(new Lidarr($connection));
         } catch (LidarrUnavailable $stop) {
             Log::warning(__('playlists.log_no_lidarr', ['reason' => $stop->getMessage()]));
 
-            return true;
+            return false;
         }
+
+        return true;
     }
 
     /** @return array<string, CarbonImmutable> Plex risponde, ma da un giorno c'è sempre qualcosa che non accetta (S-PLA-10) */
@@ -110,10 +143,10 @@ final readonly class Round
         return CarbonImmutable::parse(Cache::rememberForever($since, fn (): string => $now->toIso8601String()))->addDay();
     }
 
-    /** @return array<string, CarbonImmutable> gli album di «Novità» che Plex non vede ancora tutti, dopo un giorno (S-PLA-02) */
+    /** @return array<string, CarbonImmutable> gli album di «Novità» che Plex non vede ancora tutti, dopo un giorno (S-PLA-02); quelli in «Da cancellare» hanno un avviso loro */
     private function tellWaiting(CarbonImmutable $now): array
     {
-        $albums = LibraryAlbum::stillNew($now)->whereNotNull('waiting_since')->oldest('waiting_since')->get();
+        $albums = LibraryAlbum::stillNew($now)->whereNotNull('waiting_since')->doesntHave('deletion')->oldest('waiting_since')->get();
         $first = $albums->first();
 
         if ($first?->waiting_since === null) {

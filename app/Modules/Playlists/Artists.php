@@ -56,7 +56,8 @@ final readonly class Artists
 
         $playlist = Playlist::of(PlaylistKind::ArtistsToJudge);
 
-        foreach (LibraryAlbum::query()->where('artist_code', $artist)->with('tracks')->get() as $album) {
+        // Uno in «Da cancellare» resta lì: di lui il proprietario ha già deciso (S-PLA-25).
+        foreach (LibraryAlbum::query()->where('artist_code', $artist)->doesntHave('deletion')->with('tracks')->get() as $album) {
             $playlist->admit($album)->addAlbum($album);
             // Anche di quelli già visti in Plex, magari mesi fa: da allora possono aver cambiato numero.
             $album->waiting_since ??= $now->utc();
